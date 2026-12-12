@@ -43,3 +43,8 @@ Default five canonical triage roles (`needs-triage`, `needs-info`, `ready-for-ag
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at the `Thesis_Project` repo root). See `docs/agents/domain.md`.
+
+
+## Web-first implementation sprint (2026-12-12)
+
+For the current owner-authorized sprint, follow [web-first-development.md](docs/agents/web-first-development.md) and [mattpocock-skills.md](docs/agents/mattpocock-skills.md). The canonical web source is this `Thesis_Project/` tree; the sibling `Thesis_Project_wave1a/` and `Thesis_Project_wave1b/` folders are frozen historical snapshots. Do not request local Git operations as a prerequisite. Work on the GitHub branch `web/ra-kdp-complete`, keep A3–A7 and B3–B7 ticket boundaries, and report web-sandbox tests separately from local environment acceptance and human scientific sign-off. The v1.1 scientific rules and GATE-B/GATE-C dates remain unchanged.
