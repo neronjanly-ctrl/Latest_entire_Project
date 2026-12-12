@@ -1,0 +1,27 @@
+{
+  "checked_date": "2026-12-12",
+  "main": "909b03e8a595ad364d18ce652e1d16176a9aae1a",
+  "wave1a": "f8cb6922322c8e659bbf5e14e5d4a65703f6e88d",
+  "wave1b": "900347e2f8a63e18f37af560bc3a34d31de91a19",
+  "b1_asset_count": 36,
+  "b1_missing_assets": 0,
+  "b1_manifest_sha256": "16da8ab4373f7369a201b01b88494230542b72901fb38d44b2dc9bb56989815b",
+  "b1_hash_matches": true,
+  "b2_pair_rows": 423,
+  "b2_unique_pdbs": 419,
+  "b2_targets": 64,
+  "b2_inventory_sha256": "c3d1f95c9097a01d4f22044d248f4f52e29fa86d4ae2ced263f6e9130e7d6d56",
+  "b2_hash_matches": true,
+  "b2_recoverability": {
+    "historical_failure_or_non_accept_pairs": 247,
+    "m2_missing_raw_pdb_pairs": 78,
+    "m2_raw_pdb_recoverable_pairs": 345,
+    "m2_raw_pdb_recoverable_unique_pdbs": 341,
+    "m4_recoverable_including_stale_disk_pairs": 240,
+    "m4_recoverable_including_stale_disk_unique_pdbs": 237,
+    "m4_recoverable_official_trace_pairs": 239,
+    "m4_recoverable_official_trace_unique_pdbs": 236,
+    "mmcif_cache_available_pairs": 245
+  },
+  "seed_sha256": "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c"
+}

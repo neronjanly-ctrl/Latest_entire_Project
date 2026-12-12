@@ -1,0 +1,21 @@
+HEAD
+82b86cbeeb2b11a501460684504552fc631db366
+BRANCH
+feat/wave1a
+STATUS (explicit git-dir workaround)
+CHANGED FILES FROM 909b03e
+configs/disease_scope.yaml
+configs/pathway_scope.yaml
+schemas/disease_scope.schema.json
+schemas/pathway_scope.schema.json
+schemas/source_manifest.schema.json
+src/ra_target_selection/identity.py
+src/ra_target_selection/sources/__init__.py
+src/ra_target_selection/sources/base.py
+src/ra_target_selection/sources/historical_seeds.py
+tests/test_identity_and_scopes.py
+DIFF CHECK
+WORKTREE POINTER
+gitdir: C:/Users/14602/Desktop/RA_Study/CKB_MAS/Thesis_Project/.git/worktrees/Thesis_Project_wave1a
+PYTEST SHEBANG
+#!/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Thesis_Project_wave1a/.venv/bin/python

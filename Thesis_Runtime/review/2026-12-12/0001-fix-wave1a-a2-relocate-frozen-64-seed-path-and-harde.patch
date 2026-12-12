@@ -1,0 +1,119 @@
+From e7c5ebf1e2b2e44126128541637e85808cdce656 Mon Sep 17 00:00:00 2001
+From: neronjanly-ctrl <neronjanly@gmail.com>
+Date: Fri, 11 Dec 2026 19:21:43 +0800
+Subject: [PATCH] fix(wave1a/a2): relocate frozen 64-seed path and harden
+ historical readonly guards
+
+---
+ configs/selection_config.yaml     |  2 +-
+ src/ra_target_selection/config.py | 17 +++++++++++++-
+ tests/test_config_and_env.py      | 38 +++++++++++++++++++++++++++++++
+ 3 files changed, 55 insertions(+), 2 deletions(-)
+
+diff --git a/configs/selection_config.yaml b/configs/selection_config.yaml
+index ffb34d7..330ef7f 100644
+--- a/configs/selection_config.yaml
++++ b/configs/selection_config.yaml
+@@ -10,7 +10,7 @@ min_core_targets: 0
+ random_seed: 20261211
+ 
+ historical_seeds:
+-  targets_64_path: "../ExpA_v2/inputs/targets_64.txt"
++  targets_64_path: "../../EXP1_/ExpA_v2/inputs/targets_64.txt"
+   targets_64_sha256: "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c"
+   auto_include_in_core: false
+ 
+diff --git a/src/ra_target_selection/config.py b/src/ra_target_selection/config.py
+index e5e744a..c00f290 100644
+--- a/src/ra_target_selection/config.py
++++ b/src/ra_target_selection/config.py
+@@ -25,6 +25,7 @@ READ_ONLY_HISTORICAL_DIR_NAMES: tuple[str, ...] = (
+ )
+ 
+ _MAIN_REPO_DIR_NAME = "Thesis_Project"
++_WORKTREE_DIR_NAMES = ("Thesis_Project_wave1a", "Thesis_Project_wave1b")
+ 
+ 
+ def _platform_readonly_external_roots() -> tuple[Path, ...]:
+@@ -107,7 +108,10 @@ def ensure_writable_runtime_dir(
+     candidate = Path(run_dir).resolve()
+     workspace_parent = base_root.parent
+ 
+-    repo_roots = (base_root, (workspace_parent / _MAIN_REPO_DIR_NAME).resolve())
++    repo_roots = (base_root,) + tuple(
++        (workspace_parent / name).resolve()
++        for name in (_MAIN_REPO_DIR_NAME, *_WORKTREE_DIR_NAMES)
++    )
+     for protected_repo in repo_roots:
+         if candidate.is_relative_to(protected_repo):
+             raise ReadOnlyBoundaryError(
+@@ -118,6 +122,17 @@ def ensure_writable_runtime_dir(
+         (workspace_parent / name).resolve() for name in READ_ONLY_HISTORICAL_DIR_NAMES
+     ] + list(_platform_readonly_external_roots())
+ 
++    # The unified workspace holds new code/runs; legacy assets remain in CKB_MAS.
++    # Keep the old sibling-layout protections as well as the relocated roots.
++    if workspace_parent.name.casefold() == "latest_entire_project":
++        legacy_parent = workspace_parent.parent
++        forbidden_roots.extend(
++            (legacy_parent / name).resolve() for name in READ_ONLY_HISTORICAL_DIR_NAMES
++        )
++        forbidden_roots.extend(
++            (legacy_parent / name).resolve() for name in ("EXP1_", "CKB_RuntimeData")
++        )
++
+     for forbidden in forbidden_roots:
+         if candidate.is_relative_to(forbidden):
+             raise ReadOnlyBoundaryError(
+diff --git a/tests/test_config_and_env.py b/tests/test_config_and_env.py
+index 11c3998..20faef8 100644
+--- a/tests/test_config_and_env.py
++++ b/tests/test_config_and_env.py
+@@ -183,6 +183,44 @@ def test_ensure_writable_runtime_dir_allows_external_thesis_runtime_and_designat
+     ).resolve()
+ 
+ 
++@pytest.mark.parametrize(
++    "relative_to_ckb_mas",
++    [
++        "EXP1_/ExpA", "EXP1_/ExpA_v2/inputs", "EXP1_/ExpA_v2/runs/new",
++        "CKB_process_v2/output", "CKB_DataProcess/tmp", "CKB_RuntimeData",
++        "CKB_RuntimeData/existing_run", "ExpA_v2/runs",
++        "Latest_entire_Project/Thesis_Project_wave1b/output",
++    ],
++)
++def test_relocated_workspace_blocks_real_historical_roots_and_sibling_worktree(
++    tmp_path: Path, relative_to_ckb_mas: str,
++) -> None:
++    ckb_mas = tmp_path / "CKB_MAS"
++    repo = ckb_mas / "Latest_entire_Project" / "Thesis_Project_wave1a"
++    with pytest.raises(ReadOnlyBoundaryError):
++        ensure_writable_runtime_dir(ckb_mas / relative_to_ckb_mas, repo_root=repo)
++
++
++def test_relocated_workspace_allows_new_runtime_but_blocks_symlink_to_history(
++    tmp_path: Path,
++) -> None:
++    ckb_mas = tmp_path / "CKB_MAS"
++    workspace = ckb_mas / "Latest_entire_Project"
++    repo = workspace / "Thesis_Project_wave1a"
++    runtime = workspace / "Thesis_Runtime"
++    runtime.mkdir(parents=True)
++    historical = ckb_mas / "EXP1_" / "ExpA_v2"
++    historical.mkdir(parents=True)
++    link = runtime / "linked_history"
++    link.symlink_to(historical, target_is_directory=True)
++    with pytest.raises(ReadOnlyBoundaryError):
++        ensure_writable_runtime_dir(link / "new_run", repo_root=repo)
++    allowed = runtime / "target_selection" / "new_run"
++    assert ensure_writable_runtime_dir(allowed, repo_root=repo) == allowed.resolve()
++    unrelated = ckb_mas / "CKB_DataProcess_notes" / "new_run"
++    assert ensure_writable_runtime_dir(unrelated, repo_root=repo) == unrelated.resolve()
++
++
+ def test_unified_status_exit_code_reason_and_diagnostic_enums() -> None:
+     assert int(ExitCode.OK) == 0
+     assert int(ExitCode.CONTRACT_ERROR) == 2
+-- 
+2.53.0.windows.2
+

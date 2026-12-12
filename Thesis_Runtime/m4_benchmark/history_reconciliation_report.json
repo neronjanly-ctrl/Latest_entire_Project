@@ -1,0 +1,113 @@
+{
+  "denominator_scope_note": "ExpA/ExpA_v2 counts describe structure preparation and redocking on the fixed 64 historical evaluation targets and MUST NOT be equated with RA Core Targets passing v1.1 disease + >=15 ligand gates.",
+  "discrepancies": [],
+  "expa_v1": {
+    "all_ligand_file_models": 77,
+    "all_ligand_file_targets": 40,
+    "needs_review_or_fallback_dropped_models": 10,
+    "strict_accept_models": 67,
+    "strict_accept_targets": 36,
+    "total_models": 176
+  },
+  "expa_v2": {
+    "m4_accept_models": 114,
+    "m4_accept_targets": 47,
+    "m5_failure_details": [
+      {
+        "pdb_id": "5EBZ",
+        "reason": "M5_FAILED",
+        "stage": "M5",
+        "status": "FAILED_SURFLEX_PROTOMOL",
+        "target_label": "IKKA"
+      }
+    ],
+    "m5_loss_models": 1,
+    "m5_validated_models": 113,
+    "strict_accept_models": 113,
+    "strict_accept_targets": 46
+  },
+  "fixed_target_denominator": 64,
+  "generated_at_utc": "2026-12-11T07:58:30.372433+00:00",
+  "historical_manual": {
+    "has_ligand_file_models": 105,
+    "post_hoc_sensitivity_pass_models": 65,
+    "redock_completed_models": 104,
+    "targets_with_ge1_redock_ok": 63,
+    "total_models": 109
+  },
+  "legacy_m4_benchmark": {
+    "dev_cases": 4,
+    "excluded_from_current_round_budget": true,
+    "formal_calls_core": 192,
+    "formal_calls_mode_a_native": 32,
+    "formal_calls_repeatability_extra": 120,
+    "formal_calls_total": 344,
+    "holdout_cases": 16,
+    "legacy_mode_a_validator_caveat": "Legacy Mode A and Mode B shared the same JSON Schema and Validator; legacy Mode A is NOT an unvalidated LLM baseline.",
+    "total_cases": 20
+  },
+  "paired_comparisons": {
+    "manual_vs_v1": {
+      "fixed_ref_same_frame_n": 32,
+      "fixed_ref_same_frame_targets": 27,
+      "gate_scope": "HISTORICAL_V1_ALL_LIGAND_SUPPLEMENTARY",
+      "same_pdb_same_ligand_n": 37,
+      "same_pdb_same_ligand_targets": 32
+    },
+    "manual_vs_v2": {
+      "fixed_ref_same_frame_n": 45,
+      "gate_scope": "UNIFIED_STRICT_ACCEPT_PRIMARY",
+      "same_pdb_same_ligand_n": 52,
+      "total_pdb_matched_pairs": 55
+    },
+    "v1_strict_vs_v2": {
+      "fixed_ref_same_frame_n": 66,
+      "gate_scope": "UNIFIED_STRICT_ACCEPT_PRIMARY",
+      "same_pdb_same_ligand_n": 66,
+      "total_pdb_matched_pairs": 66
+    }
+  },
+  "reconciliation_passed": true,
+  "reference_standard_policy": {
+    "adjudication_source_enum": [
+      "DETERMINISTIC_ONLY",
+      "DUAL_LLM_AGREE_VERIFIED",
+      "DUAL_LLM_CONFLICT_HUMAN_RESOLVED"
+    ],
+    "g0_ref_distinct_from_historical_manual": true,
+    "g0_ref_name": "证据锚定的人机协同参考标准（Evidence-Anchored Adjudicated Reference, G0-Ref）",
+    "g0_ref_three_layer_protocol": [
+      {
+        "layer": 1,
+        "name": "deterministic_pre_parsing",
+        "summary": "gemmi/RCSB API automated extraction of struct_conn covalent bonds, resolution, missing residues, altloc, crystallization artifacts, and biological assembly metadata."
+      },
+      {
+        "layer": 2,
+        "name": "isolated_dual_llm_evidence_and_pi_adjudication",
+        "summary": "Strictly isolated offline Gemini + GPT independent evidence gathering from raw RCSB/UniProt/primary literature with mandatory evidence_refs, followed by principal-investigator citation verification and conflict adjudication."
+      },
+      {
+        "layer": 3,
+        "name": "parallel_reference_free_physical_metrics",
+        "summary": "Parallel reporting of M5/M6 execution success rate, valid proto/resproto generation rate, and cognate ligand redocking RMSD <= 2.0 A."
+      }
+    ],
+    "historical_manual_retroactive_edits_allowed": false,
+    "historical_manual_role": "EVALUATED_HISTORICAL_METHOD_READ_ONLY",
+    "required_traceability_fields": [
+      "adjudication_source",
+      "evidence_refs"
+    ]
+  },
+  "report_sha256": "1c804e4dccfdea6227ac704dd85df11e82b48addc548a32e10e68908db0c39f1",
+  "targets_64_verification": {
+    "entry_count": 64,
+    "expa_v1_matches_expa_v2_sha256": true,
+    "expa_v1_path": "ExpA/inputs/RA_KnowledgeBase_64_targets.txt",
+    "expa_v2_path": "ExpA_v2/inputs/targets_64.txt",
+    "sha256": "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c",
+    "sha256_matches_frozen": true,
+    "unique_uniprot_count": 64
+  }
+}

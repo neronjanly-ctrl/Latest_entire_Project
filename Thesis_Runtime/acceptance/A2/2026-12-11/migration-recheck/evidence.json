@@ -1,0 +1,40 @@
+{
+  "pytest_exit_code": 0,
+  "pytest": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "71",
+    "time": "4.115",
+    "timestamp": "2026-12-11T17:29:17.473864+08:00",
+    "hostname": "YuanOne011"
+  },
+  "pytest_command": [
+    "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Project_wave1a/.venv/bin/pytest",
+    "-vv",
+    "-p",
+    "no:cacheprovider",
+    "--junitxml=/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Runtime/acceptance/A2/2026-12-11/migration-recheck/pytest.xml"
+  ],
+  "seed_path_from_config": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/EXP1_/ExpA_v2/inputs/targets_64.txt",
+  "seed_count": 64,
+  "seed_sha256_before": "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c",
+  "seed_sha256_after": "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c",
+  "config_path_override": false,
+  "boundary_checks": {
+    "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/EXP1_/ExpA": "BLOCKED_AS_REQUIRED",
+    "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/EXP1_/ExpA_v2": "BLOCKED_AS_REQUIRED",
+    "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/CKB_process_v2": "BLOCKED_AS_REQUIRED",
+    "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/CKB_DataProcess": "BLOCKED_AS_REQUIRED",
+    "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/CKB_RuntimeData": "BLOCKED_AS_REQUIRED",
+    "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Project_wave1b": "BLOCKED_AS_REQUIRED",
+    "/mnt/c/RA-KDP": "BLOCKED_AS_REQUIRED"
+  },
+  "boundary_probe_writes": false,
+  "allowed_runtime": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Runtime/target_selection/future_run",
+  "module_file": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Project_wave1a/src/ra_target_selection/config.py",
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "pip_check_exit_code": 0,
+  "human_scientific_signoff": null
+}

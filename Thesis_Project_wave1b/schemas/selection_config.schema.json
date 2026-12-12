@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ra-kdp.local/schemas/selection_config.schema.json",
+  "title": "RA-KDP W1+W3 Selection Configuration Schema (CheckPoint-0.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "master_spec_version",
+    "as_of_date",
+    "species_taxon_id",
+    "max_core_targets",
+    "min_core_targets",
+    "random_seed",
+    "historical_seeds",
+    "disease",
+    "chemistry",
+    "structure",
+    "pathways",
+    "redundancy",
+    "panel_selection",
+    "runtime"
+  ],
+  "properties": {
+    "protocol_version": { "type": "string", "pattern": "^RA-TS-\\d+\\.\\d+$" },
+    "master_spec_version": { "type": "string", "pattern": "^v\\d+\\.\\d+$" },
+    "as_of_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "species_taxon_id": { "const": 9606 },
+    "max_core_targets": { "type": "integer", "minimum": 1, "maximum": 200 },
+    "min_core_targets": { "const": 0 },
+    "random_seed": { "type": "integer" },
+    "historical_seeds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targets_64_path", "targets_64_sha256", "auto_include_in_core"],
+      "properties": {
+        "targets_64_path": { "type": "string", "minLength": 1 },
+        "targets_64_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "auto_include_in_core": { "const": false }
+      }
+    },
+    "disease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary_id",
+        "include_all_descendants",
+        "allowed_subtype_ids",
+        "accepted_grades",
+        "min_independent_studies_d2",
+        "literature_dedup_key_priority",
+        "literature_review_batch_size",
+        "gwas_candidate_p_max",
+        "two_stage_human_review_funnel",
+        "provisional_narrowing_before_final_review",
+        "exclusion_audit_seed"
+      ],
+      "properties": {
+        "primary_id": { "type": "string", "minLength": 1 },
+        "include_all_descendants": { "type": "boolean" },
+        "allowed_subtype_ids": { "type": "array", "items": { "type": "string" } },
+        "accepted_grades": {
+          "type": "array",
+          "items": { "enum": ["D1", "D2"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "min_independent_studies_d2": { "type": "integer", "minimum": 2 },
+        "literature_dedup_key_priority": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "literature_review_batch_size": { "type": "integer", "minimum": 1 },
+        "gwas_candidate_p_max": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "two_stage_human_review_funnel": { "const": true },
+        "provisional_narrowing_before_final_review": { "const": true },
+        "exclusion_audit_seed": { "type": "integer" }
+      }
+    },
+    "chemistry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "source_release",
+        "target_type",
+        "assay_type",
+        "diagnostic_only_assay_types",
+        "confidence_score",
+        "endpoints",
+        "endpoint_priority",
+        "relation",
+        "allowed_concentration_units",
+        "allow_mass_concentration_conversion",
+        "active_max_nM",
+        "active_min_pActivity",
+        "min_active_unique_fp_ready",
+        "sensitivity_min_counts",
+        "ki_kd_only_sensitivity_enabled",
+        "duplicate_aggregation",
+        "allow_cross_endpoint_averaging",
+        "same_endpoint_crossing_action",
+        "cross_endpoint_ki_kd_active_ic50_inactive_action",
+        "cross_endpoint_ki_kd_inactive_ic50_active_action",
+        "unresolved_activity_conflict",
+        "inactive_audit_min_nM",
+        "inactive_audit_exclude_from_primary",
+        "exclude_inorganic_carbon_free",
+        "exclude_unsupported_heavy_metal_complexes",
+        "exclude_polymers_and_macropeptides",
+        "max_molecular_weight_da",
+        "molecular_weight_report_flag_da",
+        "parent_identity_key",
+        "fingerprint",
+        "bindingdb_enabled",
+        "legacy_wf1_wf3_forbidden_for_counting",
+        "native_fp_seam"
+      ],
+      "properties": {
+        "source": { "const": "ChEMBL" },
+        "source_release": { "type": ["string", "null"] },
+        "target_type": { "const": "SINGLE PROTEIN" },
+        "assay_type": { "const": "B" },
+        "diagnostic_only_assay_types": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "confidence_score": { "const": 9 },
+        "endpoints": {
+          "type": "array",
+          "items": { "enum": ["Ki", "Kd", "IC50"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "endpoint_priority": {
+          "type": "array",
+          "items": { "enum": ["Kd", "Ki", "IC50"] },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "relation": { "const": "=" },
+        "allowed_concentration_units": {
+          "type": "array",
+          "items": { "enum": ["M", "mM", "uM", "µM", "nM", "pM"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "allow_mass_concentration_conversion": { "const": false },
+        "active_max_nM": { "const": 10000 },
+        "active_min_pActivity": { "const": 5.0 },
+        "min_active_unique_fp_ready": { "type": "integer", "minimum": 1 },
+        "sensitivity_min_counts": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "ki_kd_only_sensitivity_enabled": { "const": true },
+        "duplicate_aggregation": { "const": "pActivity_median_within_assay_endpoint" },
+        "allow_cross_endpoint_averaging": { "const": false },
+        "same_endpoint_crossing_action": { "const": "exclude_as_activity_conflict" },
+        "cross_endpoint_ki_kd_active_ic50_inactive_action": { "const": "retain_and_flag_cross_endpoint_shift" },
+        "cross_endpoint_ki_kd_inactive_ic50_active_action": { "const": "exclude_as_activity_conflict" },
+        "unresolved_activity_conflict": { "const": "exclude_from_count" },
+        "inactive_audit_min_nM": { "type": "number", "exclusiveMinimum": 10000 },
+        "inactive_audit_exclude_from_primary": { "const": true },
+        "exclude_inorganic_carbon_free": { "const": true },
+        "exclude_unsupported_heavy_metal_complexes": { "const": true },
+        "exclude_polymers_and_macropeptides": { "const": true },
+        "max_molecular_weight_da": { "type": "number", "exclusiveMinimum": 0, "maximum": 1500.0 },
+        "molecular_weight_report_flag_da": { "type": "number", "exclusiveMinimum": 0, "maximum": 1500.0 },
+        "parent_identity_key": { "const": "standard_inchikey_full" },
+        "fingerprint": { "const": "FP2" },
+        "bindingdb_enabled": { "type": "boolean" },
+        "legacy_wf1_wf3_forbidden_for_counting": { "const": true },
+        "native_fp_seam": { "const": "wf4_wf5_from_compliant_provisioned_csv" }
+      }
+    },
+    "structure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "experimental_only",
+        "require_confirmed_small_molecule_holo",
+        "allow_apo_backfill",
+        "covalent_default_code",
+        "allow_silent_covalent_cleavage",
+        "prefer_noncovalent_structures",
+        "allowed_site_types",
+        "hardcode_m6_orthosteric_forbidden",
+        "initial_review_top_k",
+        "zero_ready_model_extension_top_k",
+        "min_released_models",
+        "max_released_models",
+        "xray_preferred_resolution_A",
+        "missing_resolution_sort_policy",
+        "cryoem_requires_local_quality_review",
+        "quality_grade_order",
+        "pocket_contact_distance_A",
+        "gap_review_sequence_flank",
+        "docking_box_margin_A",
+        "duplicate_pocket_jaccard_min",
+        "duplicate_pocket_common_residues_min",
+        "duplicate_pocket_bidirectional_coverage_min",
+        "duplicate_pocket_ca_rmsd_max_A",
+        "unattempted_tail_status",
+        "plan_hash_canonical_rule",
+        "forbid_duplicate_pdb_per_target",
+        "verify_input_file_sha256_before_production",
+        "tie_breaker"
+      ],
+      "properties": {
+        "experimental_only": { "const": true },
+        "require_confirmed_small_molecule_holo": { "const": true },
+        "allow_apo_backfill": { "const": false },
+        "covalent_default_code": { "const": "COVALENT_EXCLUDED_FROM_NONCOVALENT_DOCKING" },
+        "allow_silent_covalent_cleavage": { "const": false },
+        "prefer_noncovalent_structures": { "const": true },
+        "allowed_site_types": {
+          "type": "array",
+          "items": { "enum": ["ORTHOSTERIC", "ALLOSTERIC"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "hardcode_m6_orthosteric_forbidden": { "const": true },
+        "initial_review_top_k": { "type": "integer", "minimum": 1 },
+        "zero_ready_model_extension_top_k": { "type": "integer", "minimum": 1 },
+        "min_released_models": { "type": "integer", "minimum": 1 },
+        "max_released_models": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "xray_preferred_resolution_A": { "type": "number", "exclusiveMinimum": 0 },
+        "missing_resolution_sort_policy": { "const": "sort_last" },
+        "cryoem_requires_local_quality_review": { "const": true },
+        "quality_grade_order": { "type": "array", "items": { "enum": ["Q1", "Q2"] }, "minItems": 2 },
+        "pocket_contact_distance_A": { "type": "number", "exclusiveMinimum": 0 },
+        "gap_review_sequence_flank": { "type": "integer", "minimum": 0 },
+        "docking_box_margin_A": { "type": "number", "minimum": 0 },
+        "duplicate_pocket_jaccard_min": { "type": "number", "minimum": 0, "maximum": 1 },
+        "duplicate_pocket_common_residues_min": { "type": "integer", "minimum": 1 },
+        "duplicate_pocket_bidirectional_coverage_min": { "type": "number", "minimum": 0, "maximum": 1 },
+        "duplicate_pocket_ca_rmsd_max_A": { "type": "number", "exclusiveMinimum": 0 },
+        "unattempted_tail_status": { "const": "NOT_ATTEMPTED_POLICY" },
+        "plan_hash_canonical_rule": { "const": "strip_plan_sha256_sort_keys_compact_utf8_no_nan" },
+        "forbid_duplicate_pdb_per_target": { "const": true },
+        "verify_input_file_sha256_before_production": { "const": true },
+        "tie_breaker": { "const": "pdb_id_asc" }
+      }
+    },
+    "pathways": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "source_release",
+        "axes",
+        "allow_broad_ancestor_coverage",
+        "allow_ppi_neighbor_expansion",
+        "allowed_relations"
+      ],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "source_release": { "type": ["string", "null"] },
+        "axes": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^A0[1-7]$" },
+              "name": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "allow_broad_ancestor_coverage": { "const": false },
+        "allow_ppi_neighbor_expansion": { "const": false },
+        "allowed_relations": {
+          "type": "array",
+          "items": { "enum": ["DIRECT_PARTICIPANT", "SUPPORTED_UPSTREAM", "SUPPORTED_DOWNSTREAM"] },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "redundancy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "same_identity_action",
+        "homology_flag_identity_min",
+        "homology_flag_bidirectional_coverage_min",
+        "alignment_tool_version",
+        "ligand_jaccard_for_removal_min",
+        "cross_protein_removal_requires_review",
+        "transitive_clustering_removal_allowed",
+        "unknown_increment_action",
+        "increment_reason_enum"
+      ],
+      "properties": {
+        "same_identity_action": { "const": "merge" },
+        "homology_flag_identity_min": { "type": "number", "minimum": 0, "maximum": 1 },
+        "homology_flag_bidirectional_coverage_min": { "type": "number", "minimum": 0, "maximum": 1 },
+        "alignment_tool_version": { "type": ["string", "null"] },
+        "ligand_jaccard_for_removal_min": { "type": "number", "minimum": 0, "maximum": 1 },
+        "cross_protein_removal_requires_review": { "const": true },
+        "transitive_clustering_removal_allowed": { "const": false },
+        "unknown_increment_action": { "const": "retain" },
+        "increment_reason_enum": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "panel_selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "coverage_stage_axis_priority", "ranking_keys", "final_tie_breaker"],
+      "properties": {
+        "mode": { "const": "two_stage_deterministic" },
+        "coverage_stage_axis_priority": { "type": "string", "minLength": 1 },
+        "ranking_keys": { "type": "array", "items": { "type": "string" }, "minItems": 7 },
+        "final_tie_breaker": { "const": "target_id_asc" }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "external_runtime_root",
+        "source_retries",
+        "respect_retry_after",
+        "per_host_concurrency",
+        "independent_result_cache",
+        "require_source_complete_for_release",
+        "resolved_tool_versions",
+        "resolved_source_versions"
+      ],
+      "properties": {
+        "external_runtime_root": { "type": "string", "minLength": 1 },
+        "source_retries": { "type": "integer", "minimum": 0 },
+        "respect_retry_after": { "type": "boolean" },
+        "per_host_concurrency": { "type": "integer", "minimum": 1 },
+        "independent_result_cache": { "type": "boolean" },
+        "require_source_complete_for_release": { "type": "boolean" },
+        "resolved_tool_versions": { "type": ["object", "null"] },
+        "resolved_source_versions": { "type": ["object", "null"] }
+      }
+    }
+  }
+}

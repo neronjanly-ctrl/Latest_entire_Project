@@ -1,0 +1,131 @@
+# RA-KDP W1+W3 Rheumatoid Arthritis Disease Scope Configuration (RA-TS-1.1 §5.1, §10.1)
+# Human confirmation of `allowed_subtypes` and `preflight` resolution of source labels
+# are required before formal release freeze.
+
+schema_version: "1.1"
+protocol_version: RA-TS-1.1
+
+primary_disease:
+  id: MONDO_0008383
+  ontology: MONDO
+  canonical_name: rheumatoid arthritis
+  adult_only: true
+  exact_synonyms:
+    - rheumatoid arthritis
+    - adult rheumatoid arthritis
+  source_mappings:
+    open_targets:
+      disease_id: MONDO_0008383
+      resolved_label: null
+      include_propagated_as_direct: false
+      require_direct_evidence_for_propagated: true
+    gwas_catalog:
+      # Populated and verified during preflight against live GWAS Catalog REST v2 (never fabricated from memory)
+      efo_trait_ids: []
+      include_child_traits: false
+      candidate_p_max: 5.0e-8
+      resolved_label: null
+    europe_pmc:
+      required_terms:
+        - rheumatoid arthritis
+      forbid_bare_abbreviation_ra: true
+    optional_databases:
+      require_explicit_ra_relation: true
+      forbid_all_drug_targets_auto_inclusion: true
+
+include_all_descendants: false
+
+# Empty subtype whitelist framework: explicit seropositive/seronegative RA subtypes
+# must be confirmed by the PI before initial formal acquisition (never post-hoc).
+allowed_subtypes: []
+
+excluded_phenotypes:
+  - category: RHEUMATOID_FACTOR_MEASUREMENT
+    reason_code: OUT_OF_RA_SCOPE
+    # Ontology IDs resolved and verified during preflight; do not hardcode unverified IDs
+    excluded_ids: []
+    match_keywords:
+      - rheumatoid factor
+      - rf measurement
+      - rf level
+      - rf titer
+    allow_in_gwas_risk_discovery: false
+    allow_in_clinical_mechanism_channel: false
+    notes: Rheumatoid factor lab measurements/titers do not qualify as RA susceptibility disease records.
+
+  - category: AUTOANTIBODY_TITER
+    reason_code: OUT_OF_RA_SCOPE
+    excluded_ids: []
+    match_keywords:
+      - antibody titer
+      - anti-ccp titer
+      - acpa titer
+      - anti-citrullinated protein antibody measurement
+      - autoantibody titer
+    allow_in_gwas_risk_discovery: false
+    allow_in_clinical_mechanism_channel: false
+    notes: Antibody titer quantitative phenotypes are excluded from RA disease susceptibility scope.
+
+  - category: DRUG_RESPONSE_OR_PHARMACOGENOMICS
+    reason_code: OUT_OF_RA_SCOPE
+    excluded_ids: []
+    match_keywords:
+      - drug response
+      - treatment response
+      - response to methotrexate
+      - response to tnf
+      - response to anti-tnf
+      - pharmacogenomic
+      - biologic response
+    allow_in_gwas_risk_discovery: false
+    allow_in_clinical_mechanism_channel: true
+    notes: RA patient treatment-response studies may enter clinical/mechanism evidence channel only, never RA risk GWAS discovery.
+
+  - category: RA_COMPLICATION_OR_COMORBIDITY
+    reason_code: OUT_OF_RA_SCOPE
+    excluded_ids: []
+    match_keywords:
+      - interstitial lung disease
+      - ra-ild
+      - rheumatoid vasculitis
+      - rheumatoid nodule
+      - complication
+      - felty syndrome
+      - cardiovascular event in rheumatoid arthritis
+    allow_in_gwas_risk_discovery: false
+    allow_in_clinical_mechanism_channel: false
+    notes: RA complications and secondary comorbidities are excluded from primary RA disease scope.
+
+  - category: MIXED_OR_COMPOSITE_PHENOTYPE
+    reason_code: OUT_OF_RA_SCOPE
+    excluded_ids: []
+    match_keywords:
+      - rheumatoid arthritis or
+      - or rheumatoid arthritis
+      - rheumatoid arthritis and
+      - and rheumatoid arthritis
+      - autoimmune disease composite
+      - mixed autoimmune
+    allow_in_gwas_risk_discovery: false
+    allow_in_clinical_mechanism_channel: false
+    notes: Composite or mixed 'RA or another disease' phenotypes are excluded from RA disease scope.
+
+  - category: NON_ADULT_OR_JUVENILE_ARTHRITIS
+    reason_code: OUT_OF_RA_SCOPE
+    excluded_ids: []
+    match_keywords:
+      - juvenile idiopathic arthritis
+      - juvenile rheumatoid arthritis
+      - juvenile chronic arthritis
+      - pediatric arthritis
+    allow_in_gwas_risk_discovery: false
+    allow_in_clinical_mechanism_channel: false
+    notes: Primary scope is adult RA; juvenile/pediatric arthritis is excluded unless explicitly whitelisted.
+
+propagation_policy:
+  separate_direct_and_propagated: true
+  tag_propagated_field: propagated
+  require_direct_evidence_trace_before_s2: true
+
+human_signoff_required_before_freeze: true
+human_signoff: null

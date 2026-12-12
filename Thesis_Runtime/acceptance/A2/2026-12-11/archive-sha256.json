@@ -1,0 +1,38 @@
+[
+  {
+    "file": "acceptance.md",
+    "sha256": "32fdeb89d9e5d7202e4a6470872342674aabb84d580186f1dd5467d5ff865046"
+  },
+  {
+    "file": "check_migrated_boundaries.py",
+    "sha256": "10f92d435056388969ebe91238455f8e7933f65d6bc1e8499dab3d7457580bc5"
+  },
+  {
+    "file": "collect_evidence.py",
+    "sha256": "9bc90d03546ebedb8b1ad70b3aa410424e81a6ca436fdda9f14988efdb808404"
+  },
+  {
+    "file": "evidence.json",
+    "sha256": "4029acaad625b95f0f7aeca28d2497e055cc85c1c59d430d3df6db2a847fe519"
+  },
+  {
+    "file": "git-and-paths.txt",
+    "sha256": "45e2d62d7ef8fa4e7426128757723b3cabe4b0e719618114907ad1a702f55aaa"
+  },
+  {
+    "file": "migrated-boundaries.json",
+    "sha256": "fca66ab0f53c80e99fe0f13e680c226325763b0049df2b6332ea518010524973"
+  },
+  {
+    "file": "pytest.log",
+    "sha256": "37c33b738ba63002e1cb04f18bbc388c3532d557257ee5b0a7f1bb66ff5e1ccb"
+  },
+  {
+    "file": "pytest.xml",
+    "sha256": "2c580a9fc7eb4a15b03be9666f8f98b475d7fc11606422c2b824414efb954043"
+  },
+  {
+    "file": "ticket-before.txt",
+    "sha256": "a4580420214778ec2bbd4315279301153a2fbbf98afd0dcdfce779d215f6585f"
+  }
+]

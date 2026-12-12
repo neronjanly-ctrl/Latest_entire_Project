@@ -1,0 +1,132 @@
+{
+  "round": 1,
+  "date": "2026-12-11",
+  "authorization": "WEB_DECISION_RESPONSE Round 1 (A2-CLOSE + B12-MIG-APPLY)",
+  "executor": "local opencode",
+  "not_included": [
+    "PI scientific sign-off",
+    "independent dual-axis code-review (separate web window)",
+    "formal model experiments / GATE-A/B/C",
+    "changes to MasterSpec v1.1 frozen scientific parameters"
+  ],
+  "wave1a": {
+    "worktree": "Thesis_Project_wave1a",
+    "branch": "feat/wave1a",
+    "commits": {
+      "migration_fix": "e7c5ebf",
+      "identity_rule_fix": "6d5d882",
+      "baseline_head": "82b86cb"
+    },
+    "files": [
+      {
+        "path": "configs/selection_config.yaml",
+        "commit": "e7c5ebf",
+        "before_head_sha256": "40709aaf2cb8c8875467b49f8c0ae39c57310aecbe5754d674fd4ed88b3a869d",
+        "after_sha256": "9db704cfd3107c5da87620d178a3a8751f00b388cf0a027a0a8aea4221f2a7b3",
+        "change": "seed path -> ../../EXP1_/ExpA_v2/inputs/targets_64.txt; frozen SHA unchanged"
+      },
+      {
+        "path": "src/ra_target_selection/config.py",
+        "commit": "e7c5ebf",
+        "before_head_sha256": "acc1f94f19051ae9dda3e534a59c262471627bbfc66df0d3af16364ba20f8a2c",
+        "after_sha256": "2b4efa87736ea4cf7c332a65c1eff6d68827692d8d0fd526efb834155ba7da97",
+        "change": "protect EXP1_/ExpA, EXP1_/ExpA_v2, CKB_process_v2, CKB_DataProcess, CKB_RuntimeData, wave1b, C:/RA-KDP"
+      },
+      {
+        "path": "tests/test_config_and_env.py",
+        "commit": "e7c5ebf",
+        "before_head_sha256": "5a5523b8672b9efbc286136998e843669a722e48709954017d3cd654a267f71f",
+        "after_sha256": "327e7c056126397506f3ddfe6646ba9aea8d9672a075fa7f57b93890e45e6c69",
+        "change": "relocated-layout readonly boundary regression"
+      },
+      {
+        "path": "src/ra_target_selection/identity.py",
+        "commit": "6d5d882",
+        "before_head_sha256": "7e4e24d6d8a2cb7763a66984d2dae0bdd81395c29578099da19bfbb85b12a727",
+        "after_sha256": "a549fe68aa0bb4c10268f8485b75b5947e8cb71e23644f6e7252e4a8207cc29a",
+        "change": "shared _optional_database_reject(); None/blank relation -> MISSING_RA_RELATION_TYPE; CLINICAL_MECHANISM early return cannot bypass"
+      },
+      {
+        "path": "tests/test_identity_and_scopes.py",
+        "commit": "6d5d882",
+        "before_head_sha256": "e9105efa89a58d2c8f7d92e2eb6b052c5d490d572ea25559c0eb2d0acf0521c6",
+        "after_sha256": "f9de17c726897b98ec5e9a206dfbbd0674fc192aa2a5c8ea02623c56fa7c5bcd",
+        "change": "None/blank/whitespace/valid/forbidden/non-optional/clinical-bypass/exclusion-trail regression"
+      }
+    ],
+    "tests": {
+      "command": ".venv/bin/python -m pytest -o addopts= -q -rs",
+      "python": "3.12.3",
+      "result": "72 passed, 0 failed, 0 skipped",
+      "log": "Thesis_Runtime/acceptance/A2/2026-12-11/identity-relation-fix-recheck/pytest.log"
+    },
+    "frozen_seed": {
+      "path": "CKB_MAS/EXP1_/ExpA_v2/inputs/targets_64.txt",
+      "lines": 64,
+      "sha256": "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c"
+    },
+    "guard_roots_blocked": [
+      "EXP1_/ExpA", "EXP1_/ExpA_v2", "CKB_process_v2", "CKB_DataProcess",
+      "CKB_RuntimeData", "Thesis_Project_wave1b", "C:/RA-KDP"
+    ],
+    "human_scientific_signoff": null,
+    "independent_review": "pending"
+  },
+  "wave1b": {
+    "worktree": "Thesis_Project_wave1b",
+    "branch": "feat/wave1b",
+    "commits": {
+      "b2_base": "5192cd6",
+      "b1_b2_migration": "900347e",
+      "baseline_head": "421f690"
+    },
+    "patch_used": "B1_B2_cumulative.patch",
+    "patch_route_reason": "all 6 existing files matched CHANGE_MANIFEST.original_upload_sha256; 3 added files absent -> cumulative route, not B1_only_after_B2",
+    "eol_note": "core.autocrlf=true causes CRLF in Windows working tree; committed git blobs are LF and all 9 committed-blob SHA-256 equal the delivery_sha256",
+    "files": [
+      { "path": "src/history_audit/_asset_catalog.py", "op": "modify", "before_sha256": "a4a50865406b81b7a21c8f92587dc3cedd742bfa3710b05c91d62141332c4628", "delivery_after_sha256": "5f2e6b147aff0b69bda009c73c86316e8267297b724e167b9d7c5bc98c4ae486" },
+      { "path": "src/history_audit/_historical_paths.py", "op": "add", "before_sha256": null, "delivery_after_sha256": "5e102ca7927082d83dd6d3259fb21d7159f69c8e0439e556ff0f066956fc0772" },
+      { "path": "src/history_audit/_pdb_sources.py", "op": "modify", "before_sha256": "917660b90dfe87c3912b856777d854fcd313855fb77878ca0bc4375f830970dc", "delivery_after_sha256": "62c7182ddbb87090742971b8c6550b2470541b1a7d26995c4804bec0cc1fdce3" },
+      { "path": "src/history_audit/asset_reconciliation.py", "op": "modify", "before_sha256": "b0ba552334622743ee0e491aa16e547fe15fbfb37b5469f1e9006ea1b464924e", "delivery_after_sha256": "243ba45581c1a8a120b752bee6a402546d1721f33f6b325466859a9e69c13c01" },
+      { "path": "src/history_audit/pdb_inventory.py", "op": "modify", "before_sha256": "b11bc0e2e91641d6d2ba5d520f4783f6bac314a9521f38e9462fd3835ecab223", "delivery_after_sha256": "e5a5752708de862655ff36dbc6f18707f9e0c224ae6417d17b7702be746ccc7b" },
+      { "path": "tests/test_b1_acceptance_live.py", "op": "modify", "before_sha256": "d462c52b2b8eeafb423f994c3f91eb14bde9d90ae02a73f3dcf7fa08a7a010bf", "delivery_after_sha256": "bd893cc3447ee3fb0c35b0cfc20c2c1814e9510b4560de2c4ed6c97a21198684" },
+      { "path": "tests/test_b1_relocated_workspace.py", "op": "add", "before_sha256": null, "delivery_after_sha256": "bb08d988d2eaddacb757b5842c2c9494c410bbe0d0979efab66a02686113298f" },
+      { "path": "tests/test_b2_acceptance_live.py", "op": "modify", "before_sha256": "2e58f90360ee9969ede8c74bd6c020eb4bce19248736bcdb898af46326211a71", "delivery_after_sha256": "d2958871a90d3e45b8431d3c8e7faa79e6f8075bf07b4a0a5ffe6129f4500119" },
+      { "path": "tests/test_b2_relocated_workspace.py", "op": "add", "before_sha256": null, "delivery_after_sha256": "23e097c3bbb465b64af2db58d5ff5937b34f1e57bfe4121bced8332d43855c83" }
+    ],
+    "tests": {
+      "offline_35": { "command": "pytest tests/test_b1_history_asset_audit.py tests/test_b1_relocated_workspace.py tests/test_b2_pdb_inventory_64.py tests/test_b2_relocated_workspace.py", "result": "35 passed" },
+      "live_2": { "command": "pytest tests/test_b1_acceptance_live.py tests/test_b2_acceptance_live.py", "result": "2 passed, 0 skipped", "duration_s": 56.09, "log": "Thesis_Runtime/acceptance/B12/2026-12-11/live-pytest.log" },
+      "full_suite": { "command": "pytest -o addopts= -q -rs", "result": "72 passed, 1 failed, 0 skipped", "duration_s": 62.47, "log": "Thesis_Runtime/acceptance/B12/2026-12-11/full-pytest.log", "known_failure": "tests/test_config_and_env.py::test_verify_historical_targets_64_matches_m0_sha256_and_rejects_mismatch" }
+    },
+    "cross_branch_note": {
+      "code": "CROSS_BRANCH_A2_CONFIG",
+      "detail": "wave1b configs/selection_config.yaml intentionally NOT modified (owned by Wave1A). It still has ../ExpA_v2/inputs/targets_64.txt, causing the single remaining full-suite failure. To be resolved by integrating accepted Wave1A config (e7c5ebf) under maintainer review."
+    },
+    "regenerated_artifacts": {
+      "b1": {
+        "output_dir": "Thesis_Runtime/m4_benchmark/b1_migration_recheck",
+        "status": "PASS",
+        "asset_count": 36,
+        "missing_assets": 0,
+        "targets_64_entry_count": 64,
+        "targets_64_sha256_matches": true,
+        "manifest_sha256": "16da8ab4373f7369a201b01b88494230542b72901fb38d44b2dc9bb56989815b",
+        "reconciliation_content_sha256": "c1e784e4df915f882e85bbeedaaef0b14ecbbb98a5896fdf7bf833b525af57e5"
+      },
+      "b2": {
+        "output_dir": "Thesis_Runtime/m4_benchmark/b2_migration_recheck",
+        "p64_unique_pdb_count": 419,
+        "c64_target_pdb_pair_count": 423,
+        "fixed_target_denominator": 64,
+        "m4_recoverable_official_trace_pairs": 239,
+        "m4_recoverable_including_stale_disk_pairs": 240,
+        "m2_raw_pdb_recoverable_pairs": 345,
+        "targets_64_sha256_matches": true,
+        "inventory_tsv_sha256": "c3d1f95c9097a01d4f22044d248f4f52e29fa86d4ae2ced263f6e9130e7d6d56",
+        "inventory_tsv_rows": 423,
+        "summary_sha256": "e23c257054b944c4ca1c7e3a813cd5a6d44dda380a49a444ef2639f569f8b935"
+      }
+    }
+  }
+}

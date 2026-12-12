@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "B2 pdb_inventory_64 Reconciliation Summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "script_version",
+    "fixed_target_denominator",
+    "targets_64_sha256",
+    "p64_unique_pdb_count",
+    "c64_target_pdb_pair_count",
+    "multi_target_pdb_ids",
+    "multi_target_extra_pair_count",
+    "batch_reconciliation",
+    "recoverability_counts",
+    "target_denominator_accounting",
+    "historical_non_substitution_check",
+    "column_segregation"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "minLength": 1 },
+    "script_version": { "type": "string", "minLength": 1 },
+    "generated_at_utc": { "type": "string", "minLength": 1 },
+    "execution_command": { "type": "string", "minLength": 1 },
+    "inventory_tsv_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "summary_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "fixed_target_denominator": { "type": "integer", "const": 64 },
+    "targets_64_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "p64_unique_pdb_count": { "type": "integer", "minimum": 0 },
+    "c64_target_pdb_pair_count": { "type": "integer", "minimum": 0 },
+    "multi_target_pdb_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "multi_target_extra_pair_count": { "type": "integer", "minimum": 0 },
+    "batch_reconciliation": {
+      "type": "object",
+      "required": [
+        "round1_expa",
+        "round2_expa_v2",
+        "cross_round_overlap_pair_count",
+        "cross_round_overlap_unique_pdb_count",
+        "pair_inclusion_exclusion_verified",
+        "pdb_inclusion_exclusion_verified"
+      ],
+      "properties": {
+        "round1_expa": { "type": "object" },
+        "round2_expa_v2": { "type": "object" },
+        "cross_round_overlap_pair_count": { "type": "integer", "minimum": 0 },
+        "cross_round_overlap_unique_pdb_count": { "type": "integer", "minimum": 0 },
+        "pair_inclusion_exclusion_verified": { "type": "boolean", "const": true },
+        "pdb_inclusion_exclusion_verified": { "type": "boolean", "const": true }
+      }
+    },
+    "recoverability_counts": {
+      "type": "object",
+      "required": [
+        "m2_raw_pdb_recoverable_pairs",
+        "m2_raw_pdb_recoverable_unique_pdbs",
+        "m2_missing_raw_pdb_pairs",
+        "mmcif_cache_available_pairs",
+        "m4_recoverable_official_trace_pairs",
+        "m4_recoverable_official_trace_unique_pdbs",
+        "m4_recoverable_including_stale_disk_pairs",
+        "m4_recoverable_including_stale_disk_unique_pdbs",
+        "historical_failure_or_non_accept_pairs"
+      ],
+      "properties": {
+        "m2_raw_pdb_recoverable_pairs": { "type": "integer", "minimum": 0 },
+        "m2_raw_pdb_recoverable_unique_pdbs": { "type": "integer", "minimum": 0 },
+        "m2_missing_raw_pdb_pairs": { "type": "integer", "minimum": 0 },
+        "mmcif_cache_available_pairs": { "type": "integer", "minimum": 0 },
+        "m4_recoverable_official_trace_pairs": { "type": "integer", "minimum": 0 },
+        "m4_recoverable_official_trace_unique_pdbs": { "type": "integer", "minimum": 0 },
+        "m4_recoverable_including_stale_disk_pairs": { "type": "integer", "minimum": 0 },
+        "m4_recoverable_including_stale_disk_unique_pdbs": { "type": "integer", "minimum": 0 },
+        "historical_failure_or_non_accept_pairs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "target_denominator_accounting": {
+      "type": "object",
+      "required": [
+        "fixed_target_denominator",
+        "targets_with_any_touched_pdb",
+        "targets_with_zero_touched_pdb",
+        "targets_with_recoverable_m4_input_any_round",
+        "targets_with_zero_recoverable_m4_input_any_round",
+        "targets_with_zero_recoverable_m4_input_round1",
+        "targets_with_zero_recoverable_m4_input_round2",
+        "targets_with_zero_m4_accepted_holo_round2",
+        "per_target_summary"
+      ],
+      "properties": {
+        "fixed_target_denominator": { "type": "integer", "const": 64 },
+        "targets_with_any_touched_pdb": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "targets_with_zero_touched_pdb": { "type": "array" },
+        "targets_with_recoverable_m4_input_any_round": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "targets_with_zero_recoverable_m4_input_any_round": { "type": "array" },
+        "targets_with_zero_recoverable_m4_input_round1": { "type": "array" },
+        "targets_with_zero_recoverable_m4_input_round2": { "type": "array" },
+        "targets_with_zero_m4_accepted_holo_round2": { "type": "array", "items": { "type": "string" } },
+        "per_target_summary": { "type": "array", "minItems": 64, "maxItems": 64 }
+      }
+    },
+    "historical_non_substitution_check": {
+      "type": "object",
+      "required": [
+        "forbidden_substituted_model_counts",
+        "p64_unique_pdb_count",
+        "c64_target_pdb_pair_count",
+        "p64_distinct_from_109_176_113",
+        "c64_distinct_from_109_176_113",
+        "scope_note"
+      ],
+      "properties": {
+        "forbidden_substituted_model_counts": { "type": "object" },
+        "p64_unique_pdb_count": { "type": "integer", "minimum": 0 },
+        "c64_target_pdb_pair_count": { "type": "integer", "minimum": 0 },
+        "p64_distinct_from_109_176_113": { "type": "boolean" },
+        "c64_distinct_from_109_176_113": { "type": "boolean" },
+        "scope_note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "column_segregation": {
+      "type": "object",
+      "required": [
+        "audit_only_prefix",
+        "model_readable_columns",
+        "audit_only_columns",
+        "disjoint_verified"
+      ],
+      "properties": {
+        "audit_only_prefix": { "type": "string", "const": "audit_only_" },
+        "model_readable_columns": { "type": "array", "items": { "type": "string" } },
+        "audit_only_columns": { "type": "array", "items": { "type": "string" } },
+        "disjoint_verified": { "type": "boolean", "const": true }
+      }
+    }
+  }
+}

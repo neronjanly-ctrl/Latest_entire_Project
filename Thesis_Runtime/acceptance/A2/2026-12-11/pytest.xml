@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="61" time="3.351" timestamp="2026-12-11T17:21:52.913621+08:00" hostname="YuanOne011"><testcase classname="tests.test_common_hashing" name="test_canonical_json_bytes_sorts_keys_compacts_separators_and_preserves_utf8" time="0.000" /><testcase classname="tests.test_common_hashing" name="test_canonical_json_bytes_rejects_nan_and_infinity[nan]" time="0.000" /><testcase classname="tests.test_common_hashing" name="test_canonical_json_bytes_rejects_nan_and_infinity[inf]" time="0.000" /><testcase classname="tests.test_common_hashing" name="test_canonical_json_bytes_rejects_nan_and_infinity[-inf]" time="0.000" /><testcase classname="tests.test_common_hashing" name="test_compute_and_verify_plan_sha256_strips_self_key_without_mutating_input" time="0.000" /><testcase classname="tests.test_common_hashing" name="test_sha256_file_and_verify_file_sha256_detect_tampering_and_missing" time="0.003" /><testcase classname="tests.test_common_hashing" name="test_validate_structure_plan_accepts_orthosteric_allosteric_and_shared_pdb_across_targets" time="0.002" /><testcase classname="tests.test_common_hashing" name="test_validate_structure_plan_rejects_duplicate_pdb_within_same_target[4E5W]" time="0.002" /><testcase classname="tests.test_common_hashing" name="test_validate_structure_plan_rejects_duplicate_pdb_within_same_target[4e5w]" time="0.002" /><testcase classname="tests.test_common_hashing" name="test_validate_structure_plan_rejects_bad_hash_and_schema_violations" time="0.004" /><testcase classname="tests.test_common_hashing" name="test_verify_file_sha256_rejects_uppercase_or_malformed_expected_digest" time="0.001" /><testcase classname="tests.test_common_hashing" name="test_verify_plan_sha256_rejects_missing_or_uppercase_digest" time="0.000" /><testcase classname="tests.test_common_hashing" name="test_validate_json_schema_sorts_mixed_path_types_numeric_indices_and_same_path_messages" time="0.001" /><testcase classname="tests.test_config_and_env" name="test_load_selection_config_validates_frozen_yaml_and_is_immutable" time="0.009" /><testcase classname="tests.test_config_and_env" name="test_load_selection_config_rejects_schema_violations" time="0.016" /><testcase classname="tests.test_config_and_env" name="test_verify_historical_targets_64_matches_m0_sha256_and_rejects_mismatch" time="0.010"><failure message="common.hashing.FileHashMismatchError: Input file missing for SHA-256 verification: /mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt">def test_verify_historical_targets_64_matches_m0_sha256_and_rejects_mismatch() -&gt; None:
+        cfg = load_selection_config(SELECTION_CONFIG_PATH)
+&gt;       targets_path = verify_historical_targets_64(cfg, repo_root=REPO_ROOT)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_config_and_env.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/ra_target_selection/config.py:96: in verify_historical_targets_64
+    verify_file_sha256(resolved_path, str(expected_sha256))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt')
+expected_sha256 = 'd07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c'
+
+    def verify_file_sha256(path: Path | str, expected_sha256: str) -&gt; str:
+        """Re-hash ``path`` from disk bytes and assert exact lowercase SHA-256 equality."""
+        file_path = Path(path)
+        if not isinstance(expected_sha256, str) or not _SHA256_HEX_RE.match(expected_sha256):
+            raise FileHashMismatchError(
+                f"Expected SHA-256 for {file_path} is not a valid lowercase 64-hex digest: {expected_sha256!r}",
+                path=file_path,
+                expected_sha256=str(expected_sha256),
+                actual_sha256=None,
+            )
+        if not file_path.is_file():
+&gt;           raise FileHashMismatchError(
+                f"Input file missing for SHA-256 verification: {file_path}",
+                path=file_path,
+                expected_sha256=expected_sha256,
+                actual_sha256=None,
+            )
+E           common.hashing.FileHashMismatchError: Input file missing for SHA-256 verification: /mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt
+
+src/common/hashing.py:95: FileHashMismatchError</failure></testcase><testcase classname="tests.test_config_and_env" name="test_all_contract_and_hash_errors_share_unified_contract_error_base" time="0.000" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[.]" time="0.005" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[src/ra_target_selection]" time="0.007" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[../Thesis_Project]" time="0.005" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[../Thesis_Project/out]" time="0.006" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[../CKB_process_v2/output]" time="0.009" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[../ExpA/runs]" time="0.009" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[../ExpA_v2/runs]" time="0.015" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[../CKB_DataProcess/tmp]" time="0.009" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_repo_and_readonly_historical_roots[../GenericComputationPlatform/out]" time="0.009" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_full_ra_kdp_root[]" time="0.008" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_full_ra_kdp_root[GenericComputationPlatform/sub]" time="0.009" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_full_ra_kdp_root[MasterProtein]" time="0.009" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_full_ra_kdp_root[RatCvsSimulation]" time="0.009" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_exercises_nt_ra_kdp_branch" time="0.007" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_blocks_sibling_main_repo_from_any_worktree" time="0.001" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_does_not_misresolve_windows_drive_path_on_posix" time="0.007" /><testcase classname="tests.test_config_and_env" name="test_ensure_writable_runtime_dir_allows_external_thesis_runtime_and_designated_ckb_run" time="0.029" /><testcase classname="tests.test_config_and_env" name="test_unified_status_exit_code_reason_and_diagnostic_enums" time="0.000" /><testcase classname="tests.test_config_and_env" name="test_wsl_python_runtime_lockfile_and_rdkit_smoke" time="0.961" /><testcase classname="tests.test_identity_and_scopes" name="test_disease_scope_yaml_validates_against_schema_and_is_immutable" time="0.012" /><testcase classname="tests.test_identity_and_scopes" name="test_disease_scope_rejects_enabling_all_descendants" time="0.011" /><testcase classname="tests.test_identity_and_scopes" name="test_pathway_scope_yaml_validates_frozen_seven_axes_without_fabricated_ids" time="0.013" /><testcase classname="tests.test_identity_and_scopes" name="test_pathway_scope_rejects_contract_violations[&lt;lambda&gt;-ppi_expansion]" time="0.025" /><testcase classname="tests.test_identity_and_scopes" name="test_pathway_scope_rejects_contract_violations[&lt;lambda&gt;-current_release]" time="0.017" /><testcase classname="tests.test_identity_and_scopes" name="test_pathway_scope_rejects_contract_violations[&lt;lambda&gt;-latest_release]" time="0.017" /><testcase classname="tests.test_identity_and_scopes" name="test_pathway_scope_rejects_contract_violations[&lt;lambda&gt;-missing_axis]" time="0.016" /><testcase classname="tests.test_identity_and_scopes" name="test_source_manifest_schema_enforces_status_and_release_rules" time="0.017" /><testcase classname="tests.test_identity_and_scopes" name="test_fetch_paginated_source_completes_multipage_and_handles_zero_results_and_disabled" time="0.013" /><testcase classname="tests.test_identity_and_scopes" name="test_t24_http_429_and_503_honor_retry_after_and_never_cache_empty_on_exhaustion" time="0.009" /><testcase classname="tests.test_identity_and_scopes" name="test_t24_pagination_incomplete_duplicate_page_schema_drift_and_release_drift_block_caching" time="0.001" /><testcase classname="tests.test_identity_and_scopes" name="test_source_manifest_roundtrip_handles_mapping_proxy_and_marks_source_incomplete" time="0.044" /><testcase classname="tests.test_identity_and_scopes" name="test_load_historical_seeds_parses_real_readonly_targets_64_and_validates_manifest" time="0.024"><failure message="common.hashing.FileHashMismatchError: Input file missing for SHA-256 verification: /mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt">def test_load_historical_seeds_parses_real_readonly_targets_64_and_validates_manifest() -&gt; None:
+        selection_cfg = load_selection_config(REPO_ROOT / "configs" / "selection_config.yaml")
+&gt;       bundle = load_historical_seeds(
+            selection_cfg,
+            repo_root=REPO_ROOT,
+            retrieved_at_utc="2026-12-11T08:30:00Z",
+        )
+
+tests/test_identity_and_scopes.py:690: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/ra_target_selection/sources/historical_seeds.py:81: in load_historical_seeds
+    targets_path = verify_historical_targets_64(selection_config, repo_root=repo_root)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/ra_target_selection/config.py:96: in verify_historical_targets_64
+    verify_file_sha256(resolved_path, str(expected_sha256))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt')
+expected_sha256 = 'd07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c'
+
+    def verify_file_sha256(path: Path | str, expected_sha256: str) -&gt; str:
+        """Re-hash ``path`` from disk bytes and assert exact lowercase SHA-256 equality."""
+        file_path = Path(path)
+        if not isinstance(expected_sha256, str) or not _SHA256_HEX_RE.match(expected_sha256):
+            raise FileHashMismatchError(
+                f"Expected SHA-256 for {file_path} is not a valid lowercase 64-hex digest: {expected_sha256!r}",
+                path=file_path,
+                expected_sha256=str(expected_sha256),
+                actual_sha256=None,
+            )
+        if not file_path.is_file():
+&gt;           raise FileHashMismatchError(
+                f"Input file missing for SHA-256 verification: {file_path}",
+                path=file_path,
+                expected_sha256=expected_sha256,
+                actual_sha256=None,
+            )
+E           common.hashing.FileHashMismatchError: Input file missing for SHA-256 verification: /mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt
+
+src/common/hashing.py:95: FileHashMismatchError</failure></testcase><testcase classname="tests.test_identity_and_scopes" name="test_load_historical_seeds_rejects_missing_hash_mismatch_and_malformed_lines" time="0.002" /><testcase classname="tests.test_identity_and_scopes" name="test_t01_merges_approved_previous_and_secondary_uniprot_into_single_target_and_writes_four_tables" time="0.065" /><testcase classname="tests.test_identity_and_scopes" name="test_t02_ambiguous_alias_mapping_flags_pending_review_and_never_picks_first" time="0.007" /><testcase classname="tests.test_identity_and_scopes" name="test_identity_boundaries_non_human_non_protein_unreviewed_obsolete_ensembl_and_isoform_allele" time="0.007" /><testcase classname="tests.test_identity_and_scopes" name="test_disease_scope_guard_rejects_out_of_scope_phenotypes_and_tags_open_targets_propagated" time="0.021" /><testcase classname="tests.test_identity_and_scopes" name="test_historical_seeds_bridge_and_tsv_snapshot_loader" time="0.056"><failure message="common.hashing.FileHashMismatchError: Input file missing for SHA-256 verification: /mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt">tmp_path = PosixPath('/tmp/pytest-of-neron/pytest-0/test_historical_seeds_bridge_a0')
+
+    def test_historical_seeds_bridge_and_tsv_snapshot_loader(tmp_path: Path) -&gt; None:
+        selection_cfg = load_selection_config(REPO_ROOT / "configs" / "selection_config.yaml")
+        disease_scope = load_disease_scope(DISEASE_SCOPE_PATH)
+&gt;       bundle = load_historical_seeds(selection_cfg, repo_root=REPO_ROOT)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_identity_and_scopes.py:1355: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/ra_target_selection/sources/historical_seeds.py:81: in load_historical_seeds
+    targets_path = verify_historical_targets_64(selection_config, repo_root=repo_root)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/ra_target_selection/config.py:96: in verify_historical_targets_64
+    verify_file_sha256(resolved_path, str(expected_sha256))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt')
+expected_sha256 = 'd07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c'
+
+    def verify_file_sha256(path: Path | str, expected_sha256: str) -&gt; str:
+        """Re-hash ``path`` from disk bytes and assert exact lowercase SHA-256 equality."""
+        file_path = Path(path)
+        if not isinstance(expected_sha256, str) or not _SHA256_HEX_RE.match(expected_sha256):
+            raise FileHashMismatchError(
+                f"Expected SHA-256 for {file_path} is not a valid lowercase 64-hex digest: {expected_sha256!r}",
+                path=file_path,
+                expected_sha256=str(expected_sha256),
+                actual_sha256=None,
+            )
+        if not file_path.is_file():
+&gt;           raise FileHashMismatchError(
+                f"Input file missing for SHA-256 verification: {file_path}",
+                path=file_path,
+                expected_sha256=expected_sha256,
+                actual_sha256=None,
+            )
+E           common.hashing.FileHashMismatchError: Input file missing for SHA-256 verification: /mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt
+
+src/common/hashing.py:95: FileHashMismatchError</failure></testcase><testcase classname="tests.test_identity_and_scopes" name="test_edge_cases_ncbi_resolution_cross_id_conflict_exit_precedence_and_populated_schemas" time="0.073" /><testcase classname="tests.test_identity_and_scopes" name="test_review_missing_required_source_marks_run_source_incomplete" time="0.012"><failure message="common.hashing.FileHashMismatchError: Input file missing for SHA-256 verification: /mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt">def test_review_missing_required_source_marks_run_source_incomplete() -&gt; None:
+        selection_cfg = load_selection_config(REPO_ROOT / "configs" / "selection_config.yaml")
+&gt;       bundle = load_historical_seeds(selection_cfg, repo_root=REPO_ROOT)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_identity_and_scopes.py:1530: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/ra_target_selection/sources/historical_seeds.py:81: in load_historical_seeds
+    targets_path = verify_historical_targets_64(selection_config, repo_root=repo_root)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/ra_target_selection/config.py:96: in verify_historical_targets_64
+    verify_file_sha256(resolved_path, str(expected_sha256))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt')
+expected_sha256 = 'd07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c'
+
+    def verify_file_sha256(path: Path | str, expected_sha256: str) -&gt; str:
+        """Re-hash ``path`` from disk bytes and assert exact lowercase SHA-256 equality."""
+        file_path = Path(path)
+        if not isinstance(expected_sha256, str) or not _SHA256_HEX_RE.match(expected_sha256):
+            raise FileHashMismatchError(
+                f"Expected SHA-256 for {file_path} is not a valid lowercase 64-hex digest: {expected_sha256!r}",
+                path=file_path,
+                expected_sha256=str(expected_sha256),
+                actual_sha256=None,
+            )
+        if not file_path.is_file():
+&gt;           raise FileHashMismatchError(
+                f"Input file missing for SHA-256 verification: {file_path}",
+                path=file_path,
+                expected_sha256=expected_sha256,
+                actual_sha256=None,
+            )
+E           common.hashing.FileHashMismatchError: Input file missing for SHA-256 verification: /mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt
+
+src/common/hashing.py:95: FileHashMismatchError</failure></testcase><testcase classname="tests.test_identity_and_scopes" name="test_review_pagination_zero_row_failure_is_failed_and_last_page_short_resets" time="0.000" /><testcase classname="tests.test_identity_and_scopes" name="test_review_identity_reason_precedes_disease_scope_and_scope_guards" time="0.007" /><testcase classname="tests.test_identity_and_scopes" name="test_review_conflicting_co_supplied_explicit_gene_ids_never_pick_first" time="0.007" /><testcase classname="tests.test_identity_and_scopes" name="test_review_schemas_allow_pending_codex_mapping_and_known_total_without_proof" time="0.034" /></testsuite></testsuites>

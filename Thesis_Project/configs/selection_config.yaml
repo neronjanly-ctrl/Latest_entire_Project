@@ -1,0 +1,159 @@
+# RA-KDP W1+W3 Target Selection & Core Resource Configuration (CheckPoint-0.1 Frozen Rules)
+# Null runtime fields MUST be resolved by `preflight` into `resolved_config.json` before `freeze`.
+
+protocol_version: RA-TS-1.1
+master_spec_version: v1.1
+as_of_date: "2026-12-11"
+species_taxon_id: 9606
+max_core_targets: 200
+min_core_targets: 0
+random_seed: 20261211
+
+historical_seeds:
+  targets_64_path: "../../EXP1_/ExpA_v2/inputs/targets_64.txt"
+  targets_64_sha256: "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c"
+  auto_include_in_core: false
+
+disease:
+  primary_id: MONDO_0008383
+  include_all_descendants: false
+  allowed_subtype_ids: []
+  accepted_grades: [D1, D2]
+  min_independent_studies_d2: 2
+  literature_dedup_key_priority: [pmid, doi, study_cluster_id]
+  literature_review_batch_size: 30
+  gwas_candidate_p_max: 5.0e-8
+  two_stage_human_review_funnel: true
+  provisional_narrowing_before_final_review: true
+  exclusion_audit_seed: 20261211
+
+chemistry:
+  source: ChEMBL
+  source_release: null
+  target_type: "SINGLE PROTEIN"
+  assay_type: B
+  diagnostic_only_assay_types: [F]
+  confidence_score: 9
+  endpoints: [Ki, Kd, IC50]
+  endpoint_priority: [Kd, Ki, IC50]
+  relation: "="
+  allowed_concentration_units: [M, mM, uM, µM, nM, pM]
+  allow_mass_concentration_conversion: false
+  active_max_nM: 10000
+  active_min_pActivity: 5.0
+  min_active_unique_fp_ready: 15
+  sensitivity_min_counts: [10, 15, 20]
+  ki_kd_only_sensitivity_enabled: true
+  duplicate_aggregation: pActivity_median_within_assay_endpoint
+  allow_cross_endpoint_averaging: false
+  same_endpoint_crossing_action: exclude_as_activity_conflict
+  cross_endpoint_ki_kd_active_ic50_inactive_action: retain_and_flag_cross_endpoint_shift
+  cross_endpoint_ki_kd_inactive_ic50_active_action: exclude_as_activity_conflict
+  unresolved_activity_conflict: exclude_from_count
+  inactive_audit_min_nM: 30000
+  inactive_audit_exclude_from_primary: true
+  exclude_inorganic_carbon_free: true
+  exclude_unsupported_heavy_metal_complexes: true
+  exclude_polymers_and_macropeptides: true
+  max_molecular_weight_da: 1500.0
+  molecular_weight_report_flag_da: 1000.0
+  parent_identity_key: standard_inchikey_full
+  fingerprint: FP2
+  bindingdb_enabled: false
+  legacy_wf1_wf3_forbidden_for_counting: true
+  native_fp_seam: wf4_wf5_from_compliant_provisioned_csv
+
+structure:
+  experimental_only: true
+  require_confirmed_small_molecule_holo: true
+  allow_apo_backfill: false
+  covalent_default_code: COVALENT_EXCLUDED_FROM_NONCOVALENT_DOCKING
+  allow_silent_covalent_cleavage: false
+  prefer_noncovalent_structures: true
+  allowed_site_types: [ORTHOSTERIC, ALLOSTERIC]
+  hardcode_m6_orthosteric_forbidden: true
+  initial_review_top_k: 10
+  zero_ready_model_extension_top_k: 30
+  min_released_models: 1
+  max_released_models: 3
+  xray_preferred_resolution_A: 3.0
+  missing_resolution_sort_policy: sort_last
+  cryoem_requires_local_quality_review: true
+  quality_grade_order: [Q1, Q2]
+  pocket_contact_distance_A: 5.0
+  gap_review_sequence_flank: 2
+  docking_box_margin_A: 2.0
+  duplicate_pocket_jaccard_min: 0.8
+  duplicate_pocket_common_residues_min: 10
+  duplicate_pocket_bidirectional_coverage_min: 0.8
+  duplicate_pocket_ca_rmsd_max_A: 1.0
+  unattempted_tail_status: NOT_ATTEMPTED_POLICY
+  plan_hash_canonical_rule: strip_plan_sha256_sort_keys_compact_utf8_no_nan
+  forbid_duplicate_pdb_per_target: true
+  verify_input_file_sha256_before_production: true
+  tie_breaker: pdb_id_asc
+
+pathways:
+  source: Reactome
+  source_release: null
+  axes:
+    - id: A01
+      name: JAK-STAT
+    - id: A02
+      name: TNF/NF-kB
+    - id: A03
+      name: BTK/SYK and related immunoreceptor signaling
+    - id: A04
+      name: IL-6/IL-17 signaling
+    - id: A05
+      name: Arachidonic acid metabolism and COX
+    - id: A06
+      name: Citrullination and autoantibody-related processes
+    - id: A07
+      name: Bone remodeling and synovial invasion
+  allow_broad_ancestor_coverage: false
+  allow_ppi_neighbor_expansion: false
+  allowed_relations:
+    - DIRECT_PARTICIPANT
+    - SUPPORTED_UPSTREAM
+    - SUPPORTED_DOWNSTREAM
+
+redundancy:
+  same_identity_action: merge
+  homology_flag_identity_min: 0.9
+  homology_flag_bidirectional_coverage_min: 0.8
+  alignment_tool_version: null
+  ligand_jaccard_for_removal_min: 0.8
+  cross_protein_removal_requires_review: true
+  transitive_clustering_removal_allowed: false
+  unknown_increment_action: retain
+  increment_reason_enum:
+    - DISTINCT_DISEASE_MECHANISM
+    - SELECTIVITY_STUDY
+    - OFF_TARGET_DISCRIMINATION
+    - DISTINCT_BINDING_SITE_OR_STATE
+    - DISTINCT_REFERENCE_CHEMICAL_SPACE
+    - CLINICAL_DIFFERENTIATION
+
+panel_selection:
+  mode: two_stage_deterministic
+  coverage_stage_axis_priority: fewest_eligible_candidates_then_axis_id_asc
+  ranking_keys:
+    - disease_grade_d1_before_d2
+    - structure_grade_q1_before_q2
+    - verified_increment_true_first
+    - distinct_supported_axes_desc
+    - active_scaffold_count_desc
+    - n_active_unique_fp_ready_desc
+    - target_id_asc
+  final_tie_breaker: target_id_asc
+
+runtime:
+  external_runtime_root: "../Thesis_Runtime/target_selection"
+  source_retries: 3
+  respect_retry_after: true
+  per_host_concurrency: 2
+  independent_result_cache: false
+  require_source_complete_for_release: true
+  resolved_tool_versions: null
+  resolved_source_versions: null

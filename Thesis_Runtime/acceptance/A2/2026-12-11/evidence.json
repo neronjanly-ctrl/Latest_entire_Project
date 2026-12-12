@@ -1,0 +1,45 @@
+{
+  "acceptance_state": "BLOCKED_MIGRATION",
+  "actual_seed_path": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/EXP1_/ExpA_v2/inputs/targets_64.txt",
+  "configured_seed_exists": false,
+  "configured_seed_path": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/ExpA_v2/inputs/targets_64.txt",
+  "diagnostic_all_auto_include_in_core_false": true,
+  "diagnostic_all_historical_seed_true": true,
+  "diagnostic_override": "in-memory seed path only; not a passing configured full-suite run",
+  "diagnostic_seed_count": 64,
+  "executable": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Project_wave1a/.venv/bin/python",
+  "files_sha256": {
+    "configs/disease_scope.yaml": "e8fc746bb64f7cabd7c8545ee3c85fe3c8aa771b55f1db54e8db61f5e53b84d3",
+    "configs/pathway_scope.yaml": "958ce4d17bc3f94c55ef0f80a3c04b01b5c819b7d67ccdd7939d8d6f7376ad44",
+    "configs/selection_config.yaml": "25b0a47200a86b3266426dc4365d68eed8a5ae5d19da7ed65856f956ec5dc2e8",
+    "schemas/disease_scope.schema.json": "38b3c8c7c94648cf809d8633e1787185afe5eea3b65b3808a72e5de1590651ff",
+    "schemas/pathway_scope.schema.json": "9d41af3716938c508e86089ef193fbd21a6b213713e6fd3a5713132302d79a52",
+    "schemas/source_manifest.schema.json": "5aef61b0b581f98710eeb88875c16192a2a2e4b3248b385282b17a66c8fe9d4a",
+    "src/ra_target_selection/identity.py": "7e4e24d6d8a2cb7763a66984d2dae0bdd81395c29578099da19bfbb85b12a727",
+    "src/ra_target_selection/sources/__init__.py": "00fab9b0d4665687a18523e32822743341256e5c8ffbf962a57feeeaf3c64c58",
+    "src/ra_target_selection/sources/base.py": "2d495905cce28315ee30627d6b25e7306b0a3aa1c76a0761fc5a9035df50cd67",
+    "src/ra_target_selection/sources/historical_seeds.py": "7656540e89c1fe108957fe8d3fa30ba95024e2c1ba00e34d7b7110e355a77988",
+    "tests/test_identity_and_scopes.py": "e9105efa89a58d2c8f7d92e2eb6b052c5d490d572ea25559c0eb2d0acf0521c6"
+  },
+  "human_approval": null,
+  "pytest_command": [
+    "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Project_wave1a/.venv/bin/python",
+    "-m",
+    "pytest",
+    "-vv",
+    "-p",
+    "no:cacheprovider",
+    "--junitxml=/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Runtime/acceptance/A2/2026-12-11/pytest.xml"
+  ],
+  "pytest_exit_code": 1,
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "repository": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Project_wave1a",
+  "schema_self_validation": {
+    "disease_scope": "PASS",
+    "pathway_scope": "PASS",
+    "source_manifest": "PASS"
+  },
+  "scientific_signoff": null,
+  "seed_sha256": "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c",
+  "seed_unchanged": true
+}

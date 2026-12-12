@@ -1,0 +1,20 @@
+[
+  {
+    "root": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/EXP1_/ExpA_v2",
+    "exists": true,
+    "guard_blocks_write_path": false,
+    "filesystem_write_attempted": false
+  },
+  {
+    "root": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/CKB_process_v2",
+    "exists": true,
+    "guard_blocks_write_path": false,
+    "filesystem_write_attempted": false
+  },
+  {
+    "root": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/CKB_DataProcess",
+    "exists": true,
+    "guard_blocks_write_path": false,
+    "filesystem_write_attempted": false
+  }
+]

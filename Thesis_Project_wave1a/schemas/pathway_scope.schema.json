@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ra-kdp.local/schemas/pathway_scope.schema.json",
+  "title": "RA-KDP W1+W3 Seven Frozen Pathological Axes Scope Schema (RA-TS-1.1 §8.1-§8.2, §10.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol_version",
+    "reactome_source_file",
+    "reactome_release",
+    "forbid_current_dir_as_version",
+    "allow_broad_ancestor_coverage",
+    "allow_ppi_neighbor_expansion",
+    "allow_enrichment_only_coverage",
+    "allow_unreviewed_manual_mappings",
+    "allow_ad_hoc_other_axis",
+    "flag_inferred_or_ortholog_evidence",
+    "outside_scope_reason_code",
+    "allowed_relations",
+    "broad_ancestor_blacklist",
+    "axes"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.1" },
+    "protocol_version": { "type": "string", "pattern": "^RA-TS-\\d+\\.\\d+$" },
+    "reactome_source_file": { "type": "string", "minLength": 1 },
+    "reactome_release": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "enum": ["current", "CURRENT", "Current", "latest", "LATEST", "Latest"]
+          }
+        }
+      ]
+    },
+    "forbid_current_dir_as_version": { "const": true },
+    "allow_broad_ancestor_coverage": { "const": false },
+    "allow_ppi_neighbor_expansion": { "const": false },
+    "allow_enrichment_only_coverage": { "const": false },
+    "allow_unreviewed_manual_mappings": { "const": false },
+    "allow_ad_hoc_other_axis": { "const": false },
+    "flag_inferred_or_ortholog_evidence": { "const": true },
+    "outside_scope_reason_code": { "const": "OUTSIDE_FROZEN_FUNCTIONAL_SCOPE" },
+    "allowed_relations": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "DIRECT_PARTICIPANT",
+          "SUPPORTED_UPSTREAM",
+          "SUPPORTED_DOWNSTREAM"
+        ]
+      }
+    },
+    "broad_ancestor_blacklist": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "stable_id", "reason"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "stable_id": {
+            "oneOf": [
+              { "type": "null" },
+              { "type": "string", "pattern": "^R-HSA-\\d+$" }
+            ]
+          },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "axes": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "prefixItems": [
+        {
+          "allOf": [
+            { "$ref": "#/$defs/axisDefinition" },
+            { "properties": { "axis_id": { "const": "A01" } } }
+          ]
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/axisDefinition" },
+            { "properties": { "axis_id": { "const": "A02" } } }
+          ]
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/axisDefinition" },
+            { "properties": { "axis_id": { "const": "A03" } } }
+          ]
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/axisDefinition" },
+            { "properties": { "axis_id": { "const": "A04" } } }
+          ]
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/axisDefinition" },
+            { "properties": { "axis_id": { "const": "A05" } } }
+          ]
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/axisDefinition" },
+            { "properties": { "axis_id": { "const": "A06" } } }
+          ]
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/axisDefinition" },
+            { "properties": { "axis_id": { "const": "A07" } } }
+          ]
+        }
+      ],
+      "items": false
+    },
+    "human_signoff_required_before_freeze": { "const": true },
+    "human_signoff": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reviewer_id", "signed_at_utc", "notes"],
+          "properties": {
+            "reviewer_id": { "type": "string", "minLength": 1 },
+            "signed_at_utc": { "type": "string", "minLength": 1 },
+            "notes": { "type": "string" }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "axisDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axis_id",
+        "name",
+        "description",
+        "mapping_constraints",
+        "sub_branches",
+        "reactome_pathways",
+        "auxiliary_go_terms",
+        "manual_literature_mappings"
+      ],
+      "properties": {
+        "axis_id": { "type": "string", "pattern": "^A0[1-7]$" },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "mapping_constraints": { "type": "string", "minLength": 1 },
+        "sub_branches": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "candidate_query_terms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "reactome_pathways": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/reactomePathwayEntry" }
+        },
+        "auxiliary_go_terms": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/auxiliaryGoTerm" }
+        },
+        "manual_literature_mappings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/manualLiteratureMapping" }
+        }
+      }
+    },
+    "reactomePathwayEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stable_id",
+        "name",
+        "reactome_release",
+        "include_descendants",
+        "allowed_descendant_ids",
+        "verified_by_preflight"
+      ],
+      "properties": {
+        "stable_id": { "type": "string", "pattern": "^R-HSA-\\d+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "reactome_release": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "enum": ["current", "CURRENT", "Current", "latest", "LATEST", "Latest"]
+          }
+        },
+        "include_descendants": { "type": "boolean" },
+        "allowed_descendant_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^R-HSA-\\d+$" }
+        },
+        "verified_by_preflight": { "type": "boolean" }
+      }
+    },
+    "auxiliaryGoTerm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["go_id", "name", "aspect", "role"],
+      "properties": {
+        "go_id": { "type": "string", "pattern": "^GO:\\d{7}$" },
+        "name": { "type": "string", "minLength": 1 },
+        "aspect": { "enum": ["BP", "MF", "CC"] },
+        "role": { "enum": ["AUXILIARY_CONTEXT", "CURATED_MECHANISM_SUPPORT"] }
+      }
+    },
+    "manualLiteratureMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "axis_id",
+        "relation",
+        "pmid",
+        "doi",
+        "excerpt_locator",
+        "reviewer",
+        "reviewed_at_utc",
+        "review_status"
+      ],
+      "properties": {
+        "target_id": { "type": "string", "pattern": "^UP:[A-Z0-9]+$" },
+        "axis_id": { "type": "string", "pattern": "^A0[1-7]$" },
+        "relation": {
+          "enum": [
+            "DIRECT_PARTICIPANT",
+            "SUPPORTED_UPSTREAM",
+            "SUPPORTED_DOWNSTREAM"
+          ]
+        },
+        "pmid": { "type": ["string", "null"] },
+        "doi": { "type": ["string", "null"] },
+        "excerpt_locator": { "type": "string", "minLength": 1 },
+        "reviewer": { "type": ["string", "null"] },
+        "reviewed_at_utc": { "type": ["string", "null"] },
+        "review_status": {
+          "enum": ["APPROVED", "PENDING_REVIEW", "REJECTED"]
+        }
+      },
+      "allOf": [
+        {
+          "anyOf": [
+            { "properties": { "pmid": { "type": "string", "minLength": 1 } } },
+            { "properties": { "doi": { "type": "string", "minLength": 1 } } }
+          ]
+        },
+        {
+          "if": {
+            "properties": {
+              "review_status": { "enum": ["APPROVED", "REJECTED"] }
+            }
+          },
+          "then": {
+            "properties": {
+              "reviewer": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

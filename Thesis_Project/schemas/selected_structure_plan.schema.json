@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ra-kdp.local/schemas/selected_structure_plan.schema.json",
+  "$comment": "CANONICAL HASH & UNIQUENESS CONTRACT (CheckPoint-0.1): (1) Compute plan_sha256 by removing the top-level 'plan_sha256' key, serializing with json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8'), and taking lowercase hex SHA-256 (shared in src/common/hashing.py). (2) Duplicate pdb_id values within the same target_id's ordered_candidates[] are FORBIDDEN; resolve multiple input versions to one primary input_hash before plan emission. (3) Production adapters MUST re-hash raw mmCIF/PDB input files against input_hash before M4/M5/M6 and fail with exit code 2 on mismatch.",
+  "title": "RA-KDP S3B -> S3C Frozen Production Structure Plan Schema (CheckPoint-0.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol_version",
+    "run_id",
+    "created_at_utc",
+    "config_sha256",
+    "plan_sha256",
+    "targets"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.1" },
+    "protocol_version": { "type": "string", "pattern": "^RA-TS-\\d+\\.\\d+$" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "created_at_utc": { "type": "string", "minLength": 1 },
+    "config_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase SHA-256 of the frozen resolved_config.json used to produce this plan."
+    },
+    "plan_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase SHA-256 of canonical UTF-8 JSON with top-level 'plan_sha256' removed: json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8')."
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_id",
+          "uniprot_id",
+          "target_label",
+          "selection_rank",
+          "axis_ids",
+          "max_models",
+          "ordered_candidates"
+        ],
+        "properties": {
+          "target_id": { "type": "string", "pattern": "^UP:[A-Z0-9]+$" },
+          "uniprot_id": { "type": "string", "minLength": 6 },
+          "target_label": { "type": "string", "minLength": 1 },
+          "selection_rank": { "type": "integer", "minimum": 1 },
+          "axis_ids": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^A0[1-7]$" },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "max_models": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "ordered_candidates": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Ordered candidate queue per target_id. Duplicate pdb_id values within the same target_id are forbidden (enforced by plan validator).",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "queue_rank",
+                "pdb_id",
+                "input_hash",
+                "target_chain_ids",
+                "ligand_instance_locator",
+                "site_type",
+                "covalent_status",
+                "structure_grade",
+                "m4_decision_hash",
+                "diversity_status"
+              ],
+              "properties": {
+                "queue_rank": { "type": "integer", "minimum": 1 },
+                "pdb_id": { "type": "string", "minLength": 4 },
+                "input_hash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "description": "Lowercase SHA-256 of the frozen raw mmCIF/PDB file; MUST be re-verified against disk bytes before M4/M5/M6 execution."
+                },
+                "target_chain_ids": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 },
+                  "minItems": 1
+                },
+                "ligand_instance_locator": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["entity_id", "label_asym_id", "auth_asym_id", "residue_number", "ccd_id"],
+                  "properties": {
+                    "entity_id": { "type": "string", "minLength": 1 },
+                    "label_asym_id": { "type": "string", "minLength": 1 },
+                    "auth_asym_id": { "type": "string", "minLength": 1 },
+                    "residue_number": { "type": "integer" },
+                    "insertion_code": { "type": ["string", "null"] },
+                    "altloc": { "type": ["string", "null"] },
+                    "ccd_id": { "type": "string", "minLength": 1 }
+                  }
+                },
+                "site_type": {
+                  "enum": ["ORTHOSTERIC", "ALLOSTERIC"],
+                  "description": "Verified binding site classification; M6 output directory MUST use this real site label rather than hardcoded orthosteric."
+                },
+                "covalent_status": {
+                  "enum": ["NON_COVALENT", "COVALENT_HUMAN_EXCEPTION"],
+                  "description": "Covalent complexes default to COVALENT_EXCLUDED_FROM_NONCOVALENT_DOCKING and may enter a plan only via explicit documented human exception."
+                },
+                "structure_grade": { "enum": ["Q1", "Q2"] },
+                "m4_decision_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                "diversity_status": {
+                  "enum": ["PRIMARY_MODEL", "DIVERSE_INCREMENT", "DUPLICATE_CANDIDATE", "DIVERSITY_UNRESOLVED"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

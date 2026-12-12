@@ -1,0 +1,24 @@
+{
+  "asset_count": 36,
+  "check_id": "T01_PART1",
+  "discrepancies": [],
+  "evidence_paths": {
+    "history_asset_manifest": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Runtime/m4_benchmark/b1_migration_recheck/history_asset_manifest.tsv",
+    "history_reconciliation_report": "/mnt/c/Users/14602/Desktop/RA_Study/CKB_MAS/Latest_entire_Project/Thesis_Runtime/m4_benchmark/b1_migration_recheck/history_reconciliation_report.json"
+  },
+  "execution_command": "python -m history_audit.asset_reconciliation",
+  "generated_at_utc": "2026-12-11T11:25:17.681210+00:00",
+  "manifest_sha256": "16da8ab4373f7369a201b01b88494230542b72901fb38d44b2dc9bb56989815b",
+  "missing_assets": 0,
+  "reconciliation_content_sha256": "c1e784e4df915f882e85bbeedaaef0b14ecbbb98a5896fdf7bf833b525af57e5",
+  "reconciliation_passed": true,
+  "reconciliation_sha256": "ccde46b42900fc5f45ebad5cf630e7a2276eeed00e8ceadd62817a66a3d7c976",
+  "script_version": "history_audit.asset_reconciliation@0.1.1",
+  "status": "PASS",
+  "targets_64_entry_count": 64,
+  "targets_64_errors": [],
+  "targets_64_sha256": "d07265a6aeeaff6ae914054167643e8ef7df917978644c9b4d4fd399dff1715c",
+  "targets_64_sha256_matches": true,
+  "targets_64_valid": true,
+  "ticket": "01-b1-history-asset-audit-and-reconciliation"
+}

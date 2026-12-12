@@ -1,0 +1,40 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Secrets & local environment
+.env
+*.env
+secrets.*
+!*.example
+
+# Runtime data & large bioinformatics outputs (must live in ../Thesis_Runtime/)
+Thesis_Runtime/
+runtime/
+*.pdb
+*.pdbqt
+*.cif
+*.mmcif
+*.mol2
+*.fp2
+*.sqlite
+*.db
+*.zip
+*.tar.gz
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local agent scratch tickets (must not pollute git commits or code reviews)
+.scratch/

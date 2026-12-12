@@ -1,0 +1,89 @@
+# 02: A2 — 身份标准化（S1）与 `disease_scope` / `pathway_scope` Schema 及来源契约
+
+**What to build:** 定义并校验 `disease_scope`、`pathway_scope` 与 `source_manifest` 机器可读契约，实现 S1 候选发现汇总、只读历史 64 靶点种子解析、人源规范蛋白身份标准化（`target_id = "UP:" + canonical_uniprot_accession`，Taxon 9606）以及来源分页/HTTP/Schema 故障防护，输出完整的 S1 四表与无静默丢弃的身份问题账本。
+
+**Blocked by:** 01 (A1 — WSL `.venv` + RDKit + `src/common/hashing.py`)
+
+**Status:** ready-for-agent
+
+---
+
+## 对应规范章节
+
+- `RA_KDP_硕士论文总体项目说明书_v1.1.md`：§1.2（统计对象区分）、§3.1–3.2（`C(t)` 与人源身份）、§5.1–5.3
+- `specs/01_RA_Target_Selection_Implementation_v1.1.md`：§2.1（原 64 靶点与 M1 映射）、§3.1–3.3（来源清单与完整性）、§5.1–5.4（疾病范围、发现策略、身份解析顺序、S1 输出与计数）、§8.1–8.2（七轴配置结构）、§10.1–10.2、§12.1、§14.2（T01, T02, T24）
+- `GLOSSARY.md`：`Target`、`Candidate Gene`、`Candidate Set (C(t))`、`Pathological Axis`
+
+## 修改文件
+
+- **新建 Schema（W1+W3 专属，与 Wave 1B 零重叠）**：
+  - `schemas/disease_scope.schema.json`
+  - `schemas/pathway_scope.schema.json`
+  - `schemas/source_manifest.schema.json`
+- **新建配置模板（W1+W3 专属）**：
+  - `configs/disease_scope.yaml`（主病种 `MONDO_0008383`、`include_all_descendants: false`、显式排除表型清单与空亚型白名单框架）
+  - `configs/pathway_scope.yaml`（冻结七轴 `A01`–`A07` 结构、`reactome_release: null` 待 `preflight` 冻结、宽泛祖先黑名单、`allow_ppi_neighbor_expansion: false` 与文献手工映射结构）
+- **新建代码**：
+  - `src/ra_target_selection/sources/__init__.py`
+  - `src/ra_target_selection/sources/base.py`（`source_manifest.json` 读写校验、分页游标与重复页检测、HTTP 429/5xx 与 Schema 变更阻断防护、绝不将技术故障缓存为空结果）
+  - `src/ra_target_selection/sources/historical_seeds.py`（只读解析 `../ExpA_v2/inputs/targets_64.txt`，强校验 SHA-256，保留原始行、`historical_seed=true`、`auto_include_in_core=false`）
+  - `src/ra_target_selection/identity.py`（S1 人源身份标准化引擎与四表序列化器）
+- **新建测试**：`tests/test_identity_and_scopes.py`（覆盖 T01, T02, T24 与 Schema/64 种子回归）
+
+## 输入输出契约
+
+### 1. 输入
+- `configs/disease_scope.yaml`、`configs/pathway_scope.yaml`、`configs/selection_config.yaml`
+- 只读 `../ExpA_v2/inputs/targets_64.txt`（格式 `Label: UniProt`，64 条非空记录）
+- 冻结参考映射快照（本地字典/TSV 注入，供离线单元测试与正式快照共用）：HGNC 完整集（approved/previous/alias/Ensembl/NCBI Gene/UniProt）、UniProt 人源主条目/次级合并条目/reviewed 状态/物种表
+- 标准化前原始候选记录流（Open Targets、GWAS Catalog `P <= 5e-8` + `mapping_method`、文献抽取、可选库、历史 64 种子）
+
+### 2. 身份解析顺序（严格确定性）
+1. 已有 UniProt → 查条目状态、物种（必须 9606）、secondary/merged 映射到当前 canonical 主条目 → 交叉核对 HGNC/Gene ID；已撤销无确定继承者标 `UNRESOLVED_ID` + `PENDING_REVIEW`。
+2. 已有 Ensembl / NCBI Gene ID → 查冻结映射表到 HGNC/UniProt（禁止模糊名称匹配替代明确 ID）。
+3. 仅有符号 → 依次匹配 HGNC `approved_symbol` → `previous_symbol` → `alias_symbol`；仅当唯一且为人源蛋白编码条目时自动接受；多义别名或一对多映射标 `AMBIGUOUS_MAPPING` + `PENDING_REVIEW`（绝不取第一条）。
+4. 蛋白家族名、复合物名、非编码基因标 `NON_PROTEIN_ENTITY`；非人源标 `NON_HUMAN`；仅 unreviewed UniProt 标 `PENDING_REVIEW`。
+5. 保留 `isoform_id` / `allele_id` 属性不丢失；主键固定为 `target_id = "UP:" + canonical_uniprot_accession`。
+
+### 3. 输出（UTF-8 / LF / 键稳定排序）
+- `source_manifest.json`（符合 `schemas/source_manifest.schema.json`，严格区分 `SUCCESS_COMPLETE`、`SUCCESS_ZERO_RESULTS`、`FAILED`、`PARTIAL`、`DISABLED`）
+- `candidate_sources.jsonl`（保留原始 ID、来源、疾病范围、`mapping_method`、`direct_vs_propagated`）
+- `identity_map.tsv`（原始标识、映射方法、Gene/HGNC/Ensembl/UniProt、taxon_id、状态及证据）
+- `candidates.tsv`（一行一个已解析人源 **Target**，汇总来源数组与 `historical_seed` 标记）
+- `identity_issues.tsv`（未解析、歧义、非人源、非蛋白编码记录，绝不静默丢弃）
+- 分层统计摘要：原始来源记录数、唯一输入标识数、映射成功标识数、合并后唯一人源蛋白数（与靶点漏斗分离计数）
+
+## 测试用例
+
+- **T01**：`approved symbol`、旧符号（`previous symbol`）与 UniProt secondary accession 指向同一人源蛋白 → 合并为唯一 `target_id`，`candidates.tsv` 仅 1 行，`identity_map.tsv` 完整记录三条映射轨迹与来源数组。
+- **T02**：同一 `alias symbol` 对应两个人源基因 → 标 `AMBIGUOUS_MAPPING` 与 `PENDING_REVIEW` 写入 `identity_issues.tsv`，绝不任选第一条。
+- **T24**：模拟来源请求返回 HTTP 503/429、分页中途断链（`received_rows < reported_total` 或游标中断）、响应 Schema 变更 → 状态标 `FAILED`/`PARTIAL` 与原因码 `SOURCE_UNAVAILABLE`/`PAGINATION_INCOMPLETE`/`SCHEMA_CHANGED`，返回技术阻断且**绝不写入空结果成功缓存**。
+- **边界与回归**：
+  - 非人源（如小鼠 `10090`）→ `NON_HUMAN`；lncRNA/蛋白复合物名 → `NON_PROTEIN_ENTITY`；unreviewed UniProt → `PENDING_REVIEW`。
+  - 同一主条目含 isoform/HLA allele 信息 → 属性保留在规范记录中不丢失。
+  - 疾病范围守卫：类风湿因子滴度/RA 并发症/混合表型被 `disease_scope.yaml` 拒绝（`OUT_OF_RA_SCOPE`）；Open Targets 传播关联标记 `propagated=true` 不混同直接关联。
+  - 真实只读 `targets_64.txt` 解析出恰好 64 条非空记录且 SHA-256 校验通过，历史文件零修改。
+  - `configs/disease_scope.yaml` 与 `configs/pathway_scope.yaml` 通过各自 JSON Schema 校验。
+
+## 验收标准
+
+- [ ] `schemas/disease_scope.schema.json`、`schemas/pathway_scope.schema.json`、`schemas/source_manifest.schema.json` 及对应 YAML 模板通过 Schema 校验。
+- [ ] `identity.py` 完整覆盖 S1 7 条解析顺序与四表输出，计数区分原始记录数与唯一 `target_id` 数。
+- [ ] `targets_64.txt` 只读解析 64 条全部通过并标记 `historical_seed=true`、`auto_include_in_core=false`。
+- [ ] 单元测试 **T01、T02、T24** 及所有边界测试在独立 `.venv` 下全部通过。
+- [ ] 通过双轴 `/code-review`（Standards + Spec）。
+
+## 失败处理
+
+- `targets_64.txt` 缺失或 SHA-256 失配 → 退出码 `2`（契约错误）。
+- 来源 HTTP 429/5xx、超时、分页缺页、Schema 漂移 → 遵守 `respect_retry_after` 与 `source_retries`，耗尽后记录 `FAILED`/`PARTIAL` 与 `resume_cursor`，映射为 `BLOCKED_TECHNICAL`（退出码 `3`），禁止写空缓存。
+- 必需来源缺失时，允许继续处理已获得来源但标记整个 run 为 `SOURCE_INCOMPLETE`（阻止后续 `freeze` 放行）。
+- 存在 `AMBIGUOUS_MAPPING` 或 unreviewed UniProt → 写入 `identity_issues.tsv` 并置 `PENDING_REVIEW`（退出码 `4` 若无其他阻断）。
+
+## 是否需人工科研审核
+
+- **需要（正式冻结前）**：
+  1. `configs/disease_scope.yaml` 中允许纳入的 RA 亚型白名单（如血清阳性/阴性 RA）需课题负责人在首批正式采集前确认；
+  2. `configs/pathway_scope.yaml` 中各轴冻结的 Reactome 稳定 ID 与 A06 等复合轴文献手工映射清单需人工科研确认；
+  3. 正式采集后产出的 `identity_issues.tsv` 中 `AMBIGUOUS_MAPPING` 与 unreviewed 条目需人工裁决。
+  （本 Ticket 离线 Schema、规则引擎与合成测试不依赖人工阻塞，可立即开发验收。）
