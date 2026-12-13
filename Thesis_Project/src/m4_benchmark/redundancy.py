@@ -186,19 +186,24 @@ def evaluate_redundancy_pairs(
         decisions.append(result)
 
     removal_targets = {str(row["remove_target_id"]) for row in preliminary_edges}
-    representatives_by_remove: dict[str, set[str]] = defaultdict(set)
+    terminal_edges: list[dict[str, Any]] = []
     for row in preliminary_edges:
+        representative = str(row["representative_target_id"])
+        if representative in removal_targets:
+            row.update(status="TRANSITIVE_REMOVAL_FORBIDDEN", reason_code="REPRESENTATIVE_IS_ITSELF_REMOVED")
+        else:
+            terminal_edges.append(row)
+    representatives_by_remove: dict[str, set[str]] = defaultdict(set)
+    for row in terminal_edges:
         representatives_by_remove[str(row["remove_target_id"])].add(
             str(row["representative_target_id"])
         )
     removed: dict[str, str] = {}
-    for row in preliminary_edges:
+    for row in terminal_edges:
         remove_target = str(row["remove_target_id"])
         representative = str(row["representative_target_id"])
         if len(representatives_by_remove[remove_target]) != 1:
             row.update(status="AMBIGUOUS_REPRESENTATIVE_RETAINED", reason_code="MULTIPLE_SIGNED_REPRESENTATIVES")
-        elif representative in removal_targets:
-            row.update(status="TRANSITIVE_REMOVAL_FORBIDDEN", reason_code="REPRESENTATIVE_IS_ITSELF_REMOVED")
         else:
             row.update(status="REDUNDANT_NO_INCREMENT", reason_code="DIRECT_SIGNED_EDGE_TO_RETAINED_REPRESENTATIVE")
             removed[remove_target] = representative
