@@ -221,6 +221,8 @@ flowchart TD
 
 有关RA患者的治疗反应研究可进入临床/机制证据通道，但不得伪装成RA发病风险GWAS。需要纳入血清阳性/阴性等明确RA亚型时，在首批正式采集前补入固定白名单，并标记亚型；不能在看到结果后挑选子项扩大数量。
 
+**受控药物反应语境确认（本轮PI裁决补充）**：`DRUG_RESPONSE_OR_PHARMACOGENOMICS` 记录可在 `CLINICAL_MECHANISM` 通道内使用名称确认RA患者语境，但仅限本配置中经核验并显式列入 `allowed_ra_context_disease_ids` 的药物反应类本体ID。名称须按完整词边界匹配已批准RA同义词，并排除 `juvenile`、`non-RA`、否定及混合疾病语境。不得仅凭自由文本绕过本体ID白名单；白名单为空或ID未核验时拒绝自动放行，转待审。输出必须标记 `disease_context_match=MONDO_EXACT` 或 `NAME_CONFIRMED`，不得进入GWAS风险发现。
+
 ### 5.2 各来源发现策略
 
 **Open Targets：** 获取主疾病精确关联和预先允许的亚型关联，完整分页，不使用网站默认前20条。关联分数只作描述和检索排序；默认收取有记录的正分关联，不设置会隐性裁掉低分候选的任意Top-N。直接关联与从ontology传播的关联分开；传播关联须回溯到具体疾病证据才能进入S2。

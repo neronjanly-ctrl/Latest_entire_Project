@@ -932,6 +932,7 @@ def default_readonly_historical_roots(workspace_root: Path) -> tuple[Path, ...]:
         workspace_root / "CKB_RuntimeData" / "llm_benchmark",
         workspace_root / "Thesis_Project",
         workspace_root / "Thesis_Project_wave1a",
+        workspace_root / "Thesis_Project_wave1b",
         *platform_readonly_external_roots(),
     )
 

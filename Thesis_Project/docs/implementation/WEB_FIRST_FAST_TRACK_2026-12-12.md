@@ -81,3 +81,21 @@ Current web sandbox lacks the owner's external historical roots and local toolch
 - **2027-01-10 GATE-C:** freeze implemented results, completed experiment data, offline replay and thesis evidence mapping.
 
 No code-complete label implies PI sign-off, a successful local preflight, a live provider call, or completion of the formal benchmark.
+
+
+## 7. File ownership matrix (frozen for the sprint)
+
+| Area | Wave 1A owner | Wave 1B owner | Shared-change rule |
+|---|---|---|---|
+| `src/ra_target_selection/**` | A3–A7 | Read-only consumer | A-line owns implementation; B-line may request interface changes but must not patch independently. |
+| `src/history_audit/**`, `src/m4_benchmark/**` | Read-only consumer | B3–B7 | B-line owns implementation; A-line may request interface changes but must not patch independently. |
+| `src/common/**` | Shared | Shared | Any change requires a single cross-wave contract commit, tests for both consumers, and review before either wave proceeds. |
+| `schemas/**`, `configs/**` | Shared contract | Shared contract | Ticket must name exact owned schema/config; no parallel edits. Scientific scope/threshold changes require owner sign-off. |
+| `tests/**` | Own tests | Own tests | Tests follow the module owner; cross-wave contract tests require both owners' review. |
+| `docs/adr/**`, `GLOSSARY.md`, master specs | Governance | Governance | Models may propose changes; only explicit owner-approved decisions may alter frozen science. |
+
+Known duplication debt (do not opportunistically refactor during the sprint): atomic writers, targets_64 parsers/UniProt validators, and write-boundary guards exist in both waves. Record parity tests and converge the public contract before GATE-A; do not merge implementations without behavior-equivalence tests.
+
+## 8. Gemini stage review gate
+
+Each stage is reviewed against a pinned commit. The submission contains the exact base/head SHA, incremental diff (split by file when needed), full raw pytest output, and explicit failed/skipped node IDs. Only spec/contract violations, silent data loss, safety-boundary failures, failing tests, or missing required edge tests are Blockers. Style/readability observations are Non-blockers and enter a TODO register. Maximum two review/fix rounds per stage.

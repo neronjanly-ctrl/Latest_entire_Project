@@ -1826,8 +1826,15 @@ def normalize_candidates(
     has_technical_block = False
     if source_manifest is not None:
         plain_manifest = to_plain_data(source_manifest)
-        has_technical_block = any(
-            src.get("status") in failed_source_statuses for src in plain_manifest.get("sources", ())
+        sources = plain_manifest.get("sources", ())
+        has_technical_block = (
+            plain_manifest.get("run_completeness_status") == "SOURCE_INCOMPLETE"
+            or bool(plain_manifest.get("missing_or_failed_required_sources"))
+            or bool(plain_manifest.get("failed_enabled_optional_sources"))
+            or any(
+                isinstance(src, Mapping) and src.get("status") in failed_source_statuses
+                for src in sources
+            )
         )
 
     if has_technical_block:

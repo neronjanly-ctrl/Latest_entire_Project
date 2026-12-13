@@ -27,7 +27,7 @@ def _relocated(tmp_path: Path) -> tuple[Path, Path, str, dict[Path, str]]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('synthetic audit-only fixture\n', encoding='utf-8')
     workspace = tmp_path / 'Latest_entire_Project'
-    repo = workspace / 'Thesis_Project_wave1b'
+    repo = workspace / 'Thesis_Project'
     repo.mkdir(parents=True)
     exp = tmp_path / 'EXP1_'
     exp.mkdir()
@@ -97,6 +97,7 @@ def test_missing_relocated_seed_does_not_fall_back_to_stale_copy(tmp_path: Path)
     'EXP1_/ExpA/out', 'EXP1_/ExpA_v2/out', 'CKB_process_v2/out',
     'CKB_DataProcess/out', 'CKB_RuntimeData/out',
     'Latest_entire_Project/Thesis_Project_wave1a/out',
+    'Latest_entire_Project/Thesis_Project_wave1b/out',
     'Latest_entire_Project/Thesis_Project/out',
 ])
 def test_b1_relocated_write_guards(tmp_path: Path, relative: str) -> None:

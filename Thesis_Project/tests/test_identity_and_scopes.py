@@ -1419,6 +1419,41 @@ def test_disease_scope_guard_rejects_out_of_scope_phenotypes_and_tags_open_targe
     assert sources_by_id["gwas:rf_titer"]["reason_code"] == ReasonCode.OUT_OF_RA_SCOPE.value
 
 
+
+def test_normalize_candidates_reports_missing_required_source_as_technical_block() -> None:
+    snapshot = _build_reference_snapshot()
+    disease_scope = load_disease_scope(DISEASE_SCOPE_PATH)
+    result = normalize_candidates(
+        (),
+        snapshot=snapshot,
+        disease_scope=disease_scope,
+        source_manifest={
+            "run_completeness_status": "SOURCE_INCOMPLETE",
+            "missing_or_failed_required_sources": ["open_targets"],
+            "failed_enabled_optional_sources": [],
+            "sources": [],
+        },
+    )
+    assert result.recommended_exit_code == ExitCode.TECHNICAL_BLOCKED
+
+
+def test_normalize_candidates_reports_failed_optional_source_without_source_row() -> None:
+    snapshot = _build_reference_snapshot()
+    disease_scope = load_disease_scope(DISEASE_SCOPE_PATH)
+    result = normalize_candidates(
+        (),
+        snapshot=snapshot,
+        disease_scope=disease_scope,
+        source_manifest={
+            "run_completeness_status": "SOURCE_COMPLETE",
+            "missing_or_failed_required_sources": [],
+            "failed_enabled_optional_sources": ["europe_pmc"],
+            "sources": [],
+        },
+    )
+    assert result.recommended_exit_code == ExitCode.TECHNICAL_BLOCKED
+
+
 def test_historical_seeds_bridge_and_tsv_snapshot_loader(tmp_path: Path) -> None:
     selection_cfg = load_selection_config(REPO_ROOT / "configs" / "selection_config.yaml")
     disease_scope = load_disease_scope(DISEASE_SCOPE_PATH)
