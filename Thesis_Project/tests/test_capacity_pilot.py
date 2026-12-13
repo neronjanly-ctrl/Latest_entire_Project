@@ -191,3 +191,13 @@ def test_actual_quota_is_not_reported_when_historical_ledger_is_unavailable():
     actual = report["quota_baselines"]["actual_remaining_free_quota"]
     assert actual["status"] == "HISTORICAL_LEDGER_NOT_AVAILABLE"
     assert actual["by_profile"]["qwen"]["remaining_tokens"] is None
+
+
+
+def test_quota_safety_buffer_cannot_be_reduced_below_twenty_percent():
+    plan = build_dry_run_pilot_plan(dev_tasks(), model_profiles())
+    with pytest.raises(CapacityPilotContractError, match="20%"):
+        build_capacity_report(
+            plan, token_usage_samples=[], quota_snapshot={}, historical_ledger_records=[],
+            safety_buffer_fraction=0.10, as_of_date="2026-12-13",
+        )
