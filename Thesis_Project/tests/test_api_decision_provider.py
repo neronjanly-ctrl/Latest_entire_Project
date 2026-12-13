@@ -250,13 +250,12 @@ def test_credentials_must_not_be_inside_source_repository(tmp_path):
     secret_path.write_text("QWEN_API_KEY=secret\n")
     try:
         send, _ = transport_factory([response(success_payload())])
-        provider = ApiDecisionProvider(
-            config(), secrets_path=secret_path, runtime_root=tmp_path / "runtime",
-            environment={"QWEN_MODEL_ID": "qwen-model-test", "QWEN_BASE_URL": "https://api.example.test/v1/chat/completions"},
-            transport=send,
-        )
         with pytest.raises(ApiProviderError, match="outside"):
-            provider.run_task(task(), formal_matrix=False)
+            ApiDecisionProvider(
+                config(), secrets_path=secret_path, runtime_root=tmp_path / "runtime",
+                environment={"QWEN_MODEL_ID": "qwen-model-test", "QWEN_BASE_URL": "https://api.example.test/v1/chat/completions"},
+                transport=send,
+            )
     finally:
         secret_path.unlink(missing_ok=True)
 
