@@ -44,6 +44,10 @@ class DecisionProvider(Protocol):
     def resume_state(self, run_id: str) -> dict[str, Any]: ...
 
 
+def _repository_root() -> Path:
+    return _REPOSITORY_ROOT
+
+
 def _canonical_bytes(value: Any) -> bytes:
     try:
         return json.dumps(
@@ -384,12 +388,22 @@ class LocalAgentDecisionProvider:
         attempt_dir.mkdir(parents=True, exist_ok=True)
         _atomic_write(attempt_dir / "provenance.json", _canonical_bytes(trace) + b"\n")
         _atomic_write(response_path, encoded)
+        self._write_state(
+            run_id,
+            logical_status="IMPORTED",
+            attempt_record={
+                "attempt_id": attempt_id,
+                "status": "IMPORTED",
+                "raw_response_sha256": _sha256(encoded),
+            },
+            runtime_validation_status="PENDING",
+        )
 
         missing = [
             field for field in ("visible_response",)
             if field not in response_payload
         ]
-        if missing:
+        if missing or not isinstance(response_payload.get("visible_response"), (Mapping, str)):
             state = self._write_state(
                 run_id,
                 logical_status="FAILED",
@@ -449,6 +463,8 @@ class LocalAgentDecisionProvider:
         provenance_path = attempt_dir / "provenance.json"
         if not provenance_path.exists():
             _atomic_write(provenance_path, _canonical_bytes(trace) + b"\n")
+        if not self._task_path(run_id).is_file():
+            raise QueueContractError(f"Cannot record failure for unknown task {run_id!r}")
         return self._write_state(
             run_id,
             logical_status="FAILED",
@@ -464,6 +480,8 @@ class LocalAgentDecisionProvider:
     def mark_needs_review(self, run_id: str, attempt_id: str, reason_code: str) -> dict[str, Any]:
         if not isinstance(reason_code, str) or not reason_code.strip():
             raise QueueContractError("reason_code must be non-empty")
+        if not self._task_path(run_id).is_file():
+            raise QueueContractError(f"Cannot mark unknown task {run_id!r} for review")
         return self._write_state(
             run_id,
             logical_status="NEEDS_REVIEW",
