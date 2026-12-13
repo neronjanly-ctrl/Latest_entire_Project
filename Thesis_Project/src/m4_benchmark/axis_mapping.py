@@ -169,6 +169,21 @@ def build_axis_coverage(
         evidence_id = raw.get("evidence_id")
         evidence_hash = raw.get("evidence_hash")
         decision = raw.get("review_decision")
+        relation = raw.get("relation")
+        if relation not in allowed_relations:
+            rejected_targets.add(target)
+            rejected.append({
+                "target_id": target,
+                "evidence_id": evidence_id,
+                "axis_id": axis_id,
+                "reason_code": "RELATION_OUTSIDE_FROZEN_SCOPE",
+            })
+            continue
+        if not (isinstance(raw.get("pmid"), str) and raw["pmid"].strip()
+                or isinstance(raw.get("doi"), str) and raw["doi"].strip()):
+            raise AxisMappingContractError("manual mapping must include a PMID or DOI")
+        if not isinstance(raw.get("excerpt_locator"), str) or not raw["excerpt_locator"].strip():
+            raise AxisMappingContractError("manual mapping must include excerpt_locator")
         if not isinstance(evidence_id, str) or not evidence_id.strip():
             raise AxisMappingContractError("manual mapping evidence_id must be non-empty")
         if not isinstance(evidence_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", evidence_hash):
@@ -209,6 +224,10 @@ def build_axis_coverage(
             "evidence_id": evidence_id,
             "source": "HUMAN_SIGNED_LITERATURE",
             "mapping_id": raw.get("mapping_id"),
+            "relation": relation,
+            "pmid": raw.get("pmid"),
+            "doi": raw.get("doi"),
+            "excerpt_locator": raw.get("excerpt_locator"),
             "sub_branch": sub_branch,
             "review_decision_id": normalized["decision_id"],
             "reviewer_id": normalized["reviewer_id"],
