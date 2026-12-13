@@ -1,0 +1,54 @@
+protocol_version: B4-1.0
+seed: 20261211
+formal_n: 80
+allowed_formal_n: [80, 100, 120]
+max_formal_n: 120
+dev_pilot_n: 8
+dev_pilot_allowed_n: [8, 9, 10]
+plan_b_joint_subset_range: [24, 40]
+mechanism_ablation:
+  n_a: 10
+  n_r: 8
+  validator_replay_additional_calls: 0
+  validator_replay_mode: OFFLINE
+scnet_max:
+  include_in_formal_benchmark: false
+complexity_priority:
+  - HETEROMERIC_ASSEMBLY
+  - APO_PEPTIDE_OR_CATALYTIC_MUTATION
+  - COFACTOR_OR_METAL
+  - MULTIPLE_LIGANDS
+  - FUSION_CHIMERA_OR_COVALENT
+  - STANDARD_HOLO
+minimum_per_nonempty_stratum_when_feasible: 5
+historical_holdout:
+  expected_count: 16
+  formal_role: HISTORICAL_REGRESSION
+  dev_pilot_forbidden: true
+  post_freeze_evaluation_role: HISTORICAL_REGRESSION_NOT_UNSEEN
+sampling:
+  selection_design: NON_PROBABILITY_REPRESENTATIVE
+  tie_breaker: SHA256_SEED_TASK_ID
+  cluster_split_isolation: true
+  require_one_primary_input_variant: true
+  missing_input_action: EXCLUDE_FROM_AVAILABLE_DENOMINATOR
+  formal_launch_status: CANDIDATE_PRE_GATE_B
+  hard_block_formal_run_before_gate_b: true
+g0_ref:
+  name: Evidence-Anchored Adjudicated Reference
+  chinese_name: 证据锚定的人机协同参考标准
+  adjudication_source_enum:
+    - DETERMINISTIC_ONLY
+    - DUAL_LLM_AGREE_VERIFIED
+    - DUAL_LLM_CONFLICT_HUMAN_RESOLVED
+  required_traceability_fields: [adjudication_source, evidence_refs]
+  unresolved_label: GT_UNRESOLVED
+  pre_freeze_substitution_log_required: true
+  reference_free_metrics:
+    m5_m6_execution_success: true
+    proto_resproto_generation: true
+    redocking_rmsd_max_A: 2.0
+plan_a:
+  total_logical_calls_formula: "15*N + 5*n_a + 10*n_r"
+  agent_calls_formula: "6*N + 2*n_a + 4*n_r"
+  api_calls_formula: "9*N + 3*n_a + 6*n_r"
