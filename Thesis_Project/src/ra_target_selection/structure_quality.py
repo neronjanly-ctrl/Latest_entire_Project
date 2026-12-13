@@ -21,7 +21,61 @@ _SHA256_FIELDS = ("input_hash", "m4_decision_hash")
 _ALLOWED_SITE_TYPES = {"ORTHOSTERIC", "ALLOSTERIC"}
 
 
-def _section(config: Mapping[str, Any] | None) -> Mapping[str, Any]:
+
+_LIGAND_ROLE_PRIORITY = {
+    "PHARMACOLOGICAL_SMALL_MOLECULE": 0,
+    "HEME": 1,
+    "COFACTOR": 2,
+    "METAL": 3,
+    "SOLVENT": 4,
+    "BUFFER_ADDITIVE": 5,
+    "PEPTIDE": 6,
+}
+
+
+def classify_ligand_components(components: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Separate drug-like pharmacological ligands from heme, cofactors, metals and additives."""
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for index, component in enumerate(components):
+        if not isinstance(component, Mapping):
+            raise StructureQualityContractError(f"ligand component {index} must be an object")
+        row = dict(component)
+        ccd_id = row.get("ccd_id")
+        role = row.get("component_role")
+        if not isinstance(ccd_id, str) or not ccd_id.strip():
+            raise StructureQualityContractError(f"ligand component {index} requires ccd_id")
+        if role not in _LIGAND_ROLE_PRIORITY:
+            raise StructureQualityContractError(f"unsupported component_role {role!r}")
+        key = (ccd_id.strip().upper(), str(row.get("instance_id", "")))
+        if key in seen:
+            continue
+        seen.add(key)
+        row["ccd_id"] = ccd_id.strip().upper()
+        rows.append(row)
+    pharmacological = [
+        row for row in rows
+        if row["component_role"] == "PHARMACOLOGICAL_SMALL_MOLECULE"
+        and row.get("is_organic") is True
+        and row.get("is_polymer") is not True
+        and row.get("is_peptide") is not True
+    ]
+    retained_supporting = [
+        row for row in rows if row["component_role"] != "PHARMACOLOGICAL_SMALL_MOLECULE"
+    ]
+    return {
+        "has_pharmacological_ligand": bool(pharmacological),
+        "pharmacological_ligands": sorted(
+            pharmacological, key=lambda row: (row["ccd_id"], str(row.get("instance_id", "")))
+        ),
+        "retained_supporting_components": sorted(
+            retained_supporting, key=lambda row: (row["component_role"], row["ccd_id"])
+        ),
+        "rejected_as_heme_or_cofactor_only": not pharmacological,
+        "reason_code": None if pharmacological else "NO_PHARMACOLOGICAL_SMALL_MOLECULE",
+    }
+
+\ndef _section(config: Mapping[str, Any] | None) -> Mapping[str, Any]:
     if config is None:
         return {}
     if not isinstance(config, Mapping):
