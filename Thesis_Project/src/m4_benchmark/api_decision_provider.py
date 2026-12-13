@@ -150,7 +150,7 @@ def _extract_usage(data: Mapping[str, Any]) -> dict[str, Any]:
     for key, value in result.items():
         if isinstance(value, bool) or not (
             (isinstance(value, int) and value >= 0)
-            or value in {"not_available", "not_exposed"}
+            or (isinstance(value, str) and value in {"not_available", "not_exposed"})
         ):
             result[key] = "not_available"
     return result
@@ -233,9 +233,12 @@ class ApiDecisionProvider:
         if missing:
             raise ApiProviderError(f"task envelope missing fields: {', '.join(missing)}")
         run_id, attempt_id = str(task["run_id"]), str(task["attempt_id"])
-        if not run_id or any(ch in run_id for ch in ("/", "\\", "\x00")):
+        import re
+
+        safe_id = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+        if not safe_id.fullmatch(run_id):
             raise ApiProviderError("run_id is not a safe path segment")
-        if not attempt_id or any(ch in attempt_id for ch in ("/", "\\", "\x00")):
+        if not safe_id.fullmatch(attempt_id):
             raise ApiProviderError("attempt_id is not a safe path segment")
         group_id = task["group_id"]
         if group_id not in {"G2", "G3", "G4"}:
@@ -257,6 +260,11 @@ class ApiDecisionProvider:
         if group_id in {"G2", "G3"}:
             if not isinstance(allowed_tools, list) or not allowed_tools:
                 raise ApiProviderError("G2/G3 require the frozen B5 gateway tool allowlist")
+            if not set(allowed_tools).issubset({
+                "get_pdb_entry", "get_pdb_assembly", "get_ligand_instance",
+                "get_chain_mapping", "get_uniprot_record", "search_literature",
+            }):
+                raise ApiProviderError("G2/G3 task contains an unknown B5 gateway tool")
             if isinstance(budget, bool) or not isinstance(budget, int) or not 1 <= budget <= 8:
                 raise ApiProviderError("G2/G3 logical_request_budget must be 1..8")
         model_id_env = profile.get("model_id_env")
@@ -288,12 +296,14 @@ class ApiDecisionProvider:
         # Deliberately do not send provider-native search flags; B5 is the only G2/G3 retrieval path.
         started = time.monotonic()
         started_at = _utc_now()
-        request_id = str(uuid.uuid4())
         raw_paths: list[Path] = []
         last_data: dict[str, Any] | None = None
         request_index = 0
+        gateway_calls_count = 0
+        request_id = ""
         while True:
             request_index += 1
+            request_id = str(uuid.uuid4())
             self._append_ledger({
                 "event": "REQUEST_STARTED",
                 "run_id": run_id,
@@ -404,10 +414,11 @@ class ApiDecisionProvider:
                 raise ApiProviderError("G4 retrieval is forbidden")
             if self.gateway is None:
                 raise ApiProviderError("G2/G3 tool call received but no B5 Structured Retrieval Gateway is connected")
-            if request_index > budget:
-                raise ApiProviderError("B5 logical retrieval request budget exhausted")
             messages.append(dict(message))
             for call in tool_calls:
+                gateway_calls_count += 1
+                if gateway_calls_count > budget:
+                    raise ApiProviderError("B5 logical retrieval request budget exhausted")
                 function = call.get("function", {}) if isinstance(call, Mapping) else {}
                 tool_name = function.get("name")
                 if tool_name not in allowed_tools:
