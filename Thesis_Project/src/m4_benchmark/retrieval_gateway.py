@@ -170,7 +170,7 @@ def _validate_config(config: Mapping[str, Any]) -> None:
             raise GatewayContractError(f"endpoints.{endpoint_name}.allowed_paths must be non-empty")
         path = tool.get("path")
         if not isinstance(path, str) or not path.startswith("/") or "://" in path:
-            raise GatewayContractError(f"tools.{tool_name}.path must be a relative absolute-path template")
+            raise GatewayContractError(f"tools.{tool_name}.path violates endpoint allowlist: expected a relative absolute-path template")
         if not any(path.startswith(prefix) for prefix in endpoint["allowed_paths"]):
             raise GatewayContractError(f"tools.{tool_name} path is outside endpoint allowlist")
         if not isinstance(tool.get("params"), list):
