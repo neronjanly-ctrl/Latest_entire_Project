@@ -482,8 +482,12 @@ def build_capacity_report(
                     else "ESTIMATED_FROM_QUOTA_BASELINE_AND_READ_ONLY_HISTORICAL_LEDGER"
                 ),
                 "by_profile": quota_by_profile,
-                "known_remaining_tokens_sum": sum(actual_known_remaining),
-                "known_usable_after_20pct_buffer_sum": sum(actual_known_usable),
+                "known_remaining_tokens_sum": (
+                    sum(actual_known_remaining) if historical_ledger_status == "READABLE" else None
+                ),
+                "known_usable_after_20pct_buffer_sum": (
+                    sum(actual_known_usable) if historical_ledger_status == "READABLE" else None
+                ),
                 "ambiguous_profiles": sorted(ambiguous_profiles),
             },
         },
@@ -501,8 +505,13 @@ def build_capacity_report(
     }
 
 
+def _format_token_count(value: Any) -> str:
+    return f"{value:,}" if isinstance(value, int) else "N/A"
+
+
 def render_capacity_report(report: Mapping[str, Any]) -> str:
     cells = report["cell_metrics"]
+    actual_quota = report["quota_baselines"]["actual_remaining_free_quota"]
     lines = [
         "# Week 1 Capacity Report",
         "",
@@ -530,11 +539,12 @@ def render_capacity_report(report: Mapping[str, Any]) -> str:
         "",
         f"- Gross 800k soft cap: {report['quota_baselines']['gross_soft_cap']['tokens']:,} tokens.",
         f"- Usable after 20% safety buffer: {report['quota_baselines']['gross_soft_cap']['usable_after_20pct_buffer']:,} tokens.",
-        f"- Actual remaining quota status: {report['quota_baselines']['actual_remaining_free_quota']['status']}.",
-        f"- Known remaining free quota: {report['quota_baselines']['actual_remaining_free_quota']['known_remaining_tokens_sum']:,} tokens.",
-        f"- Known usable after buffer: {report['quota_baselines']['actual_remaining_free_quota']['known_usable_after_20pct_buffer_sum']:,} tokens.",
+        f"- Historical usage ledger status: {report['historical_ledger_status']}.",
+        f"- Actual remaining quota status: {actual_quota['status']}.",
+        f"- Known remaining free quota: {_format_token_count(actual_quota['known_remaining_tokens_sum'])} tokens.",
+        f"- Known usable after buffer: {_format_token_count(actual_quota['known_usable_after_20pct_buffer_sum'])} tokens.",
         "",
-        "The actual remaining-free-quota estimate subtracts read-only historical ledger usage from provider quota snapshots. Missing snapshots and ambiguous billing are not treated as zero.",
+        "The actual remaining-free-quota estimate subtracts read-only historical ledger usage from provider free-quota baselines. Missing snapshots, missing historical ledgers and ambiguous billing are not treated as zero.",
         "",
         "## Plan A vs Plan B",
         "",
@@ -629,10 +639,13 @@ def main(argv: list[str] | None = None) -> int:
     quota_snapshot = {}
     if args.quota_snapshot and args.quota_snapshot.is_file():
         quota_snapshot = json.loads(args.quota_snapshot.read_text(encoding="utf-8"))
+    configured_ledger = args.historical_ledger
+    if configured_ledger is None:
+        configured_ledger = (_REPOSITORY_ROOT / str(config.get("historical_usage_ledger", ""))).resolve()
     ledger_records: list[dict[str, Any]] = []
-    ledger_status = "NOT_AVAILABLE"
-    if args.historical_ledger and args.historical_ledger.is_file():
-        ledger_records = _read_jsonl_read_only(args.historical_ledger)
+    ledger_status = "BLOCKED_ENV"
+    if configured_ledger and configured_ledger.is_file():
+        ledger_records = _read_jsonl_read_only(configured_ledger)
         ledger_status = "READABLE"
     report = build_capacity_report(
         plan,
