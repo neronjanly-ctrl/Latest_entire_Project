@@ -10,7 +10,8 @@ from ra_target_selection.structure_candidates import (
     rank_structure_candidates,
     should_expand_review_scope,
 )
-from ra_target_selection.curation import seal_curation_decision\nfrom ra_target_selection.structure_quality import (
+from ra_target_selection.curation import seal_curation_decision
+from ra_target_selection.structure_quality import (
     assess_structure_quality,
     classify_ligand_components,
     build_structure_plan_fragment,
@@ -20,6 +21,21 @@ from ra_target_selection.curation import seal_curation_decision\nfrom ra_target_
 
 def digest(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def human_review(*, target_id: str = "UP:P12345", evidence_hash: str | None = None,
+                 decision_id: str = "review-1", reason: str = "Reviewed evidence.") -> dict:
+    return seal_curation_decision({
+        "decision_id": decision_id,
+        "target_id": target_id,
+        "evidence_id": "evidence-1",
+        "evidence_hash": evidence_hash or digest("review-evidence"),
+        "decision": "APPROVE",
+        "reviewer_id": "PI-001",
+        "reviewer_profile": "human",
+        "reviewed_at": "2026-12-13T12:00:00Z",
+        "review_reason": reason,
+    })
 
 
 def candidate(**overrides):
@@ -68,7 +84,8 @@ def candidate(**overrides):
         "ligand_smiles": "CCO",
         "key_atoms_complete": True,
         "site_evidence_verified": True,
-        "m4_decision_hash": digest("m4-decision"),\n        "review_evidence_hash": digest("review-evidence"),
+        "m4_decision_hash": digest("m4-decision"),
+        "review_evidence_hash": digest("review-evidence"),
     }
     row.update(overrides)
     return row
@@ -149,8 +166,8 @@ def test_covalent_human_exception_can_enter_as_q2_only_with_verified_signature()
     row = candidate(struct_conn_covalent=True)
     result = assess_structure_quality(
         row, config={"structure": {}},
-        human_exception={"decision":"APPROVE","decision_type":"COVALENT_HUMAN_EXCEPTION",
-                         "signed":True,"evidence_hash":digest("evidence")},
+        human_exception=human_review(reason="COVALENT_HUMAN_EXCEPTION: reviewed covalent exception."),
+        approved_human_reviewer_ids=("PI-001",),
     )
     assert result["covalent_status"] == "COVALENT_HUMAN_EXCEPTION"
     assert result["structure_grade"] == "Q2"
@@ -177,8 +194,8 @@ def test_signed_q2_review_promotes_exception_without_relabeling_q1():
     row = candidate(resolution_A=3.2)
     result = assess_structure_quality(
         row, config={"structure": {}},
-        human_review={"decision":"APPROVE","signed":True,"evidence_hash":digest("evidence"),
-                      "review_reason":"Reviewed diffraction and pocket density."},
+        human_review=human_review(reason="Reviewed diffraction and pocket density."),
+        approved_human_reviewer_ids=("PI-001",),
     )
     assert result["structure_grade"] == "Q2"
     assert result["stage_status"] == "PASS"
