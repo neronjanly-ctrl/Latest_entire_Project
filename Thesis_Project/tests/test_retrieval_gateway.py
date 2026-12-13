@@ -12,6 +12,7 @@ from m4_benchmark.retrieval_gateway import (
     GatewayHttpResponse,
     StructuredRetrievalGateway,
     build_capability_matrix,
+    build_endpoint_capability_matrix,
     load_gateway_config,
 )
 
@@ -199,3 +200,32 @@ def test_logs_include_required_provenance_fields_and_cache_only_raw_public_data(
                 "timestamp", "http_status", "response_sha256", "cache_hit", "latency_ms", "retry_count"):
         assert key in row
     assert not (tmp_path / "raw_cache" / "run-1").exists()
+
+
+
+def test_literature_sort_uses_pmid_ascending_for_equal_publication_dates(tmp_path):
+    rows = [
+        {"id": "late", "firstPublicationDate": "2025-01-01", "pmid": "300"},
+        {"id": "early", "firstPublicationDate": "2025-01-01", "pmid": "100"},
+    ]
+    transport, _ = fake_transport([response({"resultList": {"result": rows}})])
+    gateway = StructuredRetrievalGateway(gateway_config(), runtime_dir=tmp_path, transport=transport)
+
+    result = gateway.call("G2", "search_literature", {"query": "rheumatoid arthritis"}, run_id="r1")
+    assert [row["pmid"] for row in result["data"]["resultList"]["result"]] == ["100", "300"]
+
+
+def test_endpoint_capability_report_is_explicitly_not_live_verified():
+    report = build_endpoint_capability_matrix(gateway_config())
+    assert len(report) == 4
+    assert all(row["status"] == "CONFIGURED_NOT_LIVE_VERIFIED" for row in report)
+    assert all(row["live_probe"] == "NOT_RUN" for row in report)
+
+
+def test_checked_in_gateway_config_matches_frozen_protocol():
+    config = load_gateway_config()
+    matrix = build_capability_matrix(config)
+    endpoints = build_endpoint_capability_matrix(config)
+    assert len(matrix) == 5
+    assert len(endpoints) == 4
+    assert all(row["native_web_search_enabled"] is False for row in matrix)
