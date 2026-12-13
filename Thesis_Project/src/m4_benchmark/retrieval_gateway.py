@@ -199,6 +199,21 @@ def build_capability_matrix(config: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def build_endpoint_capability_matrix(config: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Report configured public endpoint capabilities without claiming live reachability."""
+    _validate_config(config)
+    return [
+        {
+            "endpoint": name,
+            "base_url": endpoint["base_url"],
+            "allowed_paths": sorted(endpoint["allowed_paths"]),
+            "status": "CONFIGURED_NOT_LIVE_VERIFIED",
+            "live_probe": "NOT_RUN",
+        }
+        for name, endpoint in sorted(config["endpoints"].items())
+    ]
+
+
 class StructuredRetrievalGateway:
     """One-task-at-a-time facade: fixed public endpoints, bounded requests, raw-response cache and audit log."""
 
@@ -438,7 +453,10 @@ def main(argv: list[str] | None = None) -> int:
     config = load_gateway_config(args.config)
     _validate_config(config)
     if args.command == "capabilities":
-        print(json.dumps(build_capability_matrix(config), ensure_ascii=False, indent=2))
+        print(json.dumps({
+            "environments": build_capability_matrix(config),
+            "endpoints": build_endpoint_capability_matrix(config),
+        }, ensure_ascii=False, indent=2))
     else:
         print(json.dumps({"status": "VALID", "protocol_version": config["protocol_version"]}))
     return 0
