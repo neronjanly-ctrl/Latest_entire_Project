@@ -412,7 +412,7 @@ def test_output_writer_emits_the_frozen_artifact_set_and_wf45_csv_contract(tmp_p
     assert (output_dir / "chemistry_summary.tsv").is_file()
     assert (output_dir / "chemistry_sensitivity.tsv").is_file()
     assert (output_dir / "chemistry_review_queue.tsv").is_file()
-    provisioned = output_dir / "TEST_Homo_sapiens_ProvisionedCompounds.csv
+    provisioned = output_dir / "TEST_Homo_sapiens_ProvisionedCompounds.csv"
     with provisioned.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         assert reader.fieldnames == ["ID", "Smiles", "IsActive"]

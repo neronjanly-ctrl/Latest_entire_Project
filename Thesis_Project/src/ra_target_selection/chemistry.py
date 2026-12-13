@@ -80,6 +80,8 @@ _DERIVED_ACTIVITY_FIELDS = (
     "mw_over_1000_flag",
     "fp2_status",
     "duplicate_record",
+    "c01_c06_pass",
+    "filtered_assay",
 )
 
 
@@ -582,6 +584,8 @@ def _new_activity_output(row: Mapping[str, Any]) -> dict[str, Any]:
     output["processing_status"] = "EXCLUDED"
     output["fp2_status"] = "NOT_ATTEMPTED"
     output["duplicate_record"] = False
+    output["c01_c06_pass"] = False
+    output["filtered_assay"] = False
     return output
 
 
@@ -647,6 +651,11 @@ def _prepare_record(
             _add_reason(output, "DATA_VALIDITY_REVIEW_REQUIRED")
             output["processing_status"] = "PENDING_DATA_VALIDITY_REVIEW"
             return None, output, None
+
+    output["c01_c06_pass"] = relation == "="
+    output["filtered_assay"] = relation == "="
+    output["value_nM"] = value_nm
+    output["pActivity"] = -math.log10(value_nm * 1e-9)
 
     binding_scope = str(row.get("binding_scope") or "TARGET_ONLY_SITE_UNKNOWN").strip().upper()
     if binding_scope not in _BINDING_SCOPES:
@@ -1034,10 +1043,10 @@ def process_chemistry_records(
         activity_outputs.append(output)
         if diagnostic_assay_type == "F":
             f_assays_by_target[row["target_id"]].add(row["assay_id"])
+        if output.get("filtered_assay"):
+            filtered_assays_by_target[row["target_id"]].add(row["assay_id"])
         if prepared is not None:
             prepared_rows.append(prepared)
-            if prepared.filtered_assay:
-                filtered_assays_by_target[prepared.target_id].add(prepared.assay_id)
 
     # Detect a ChEMBL parent ID that points to more than one standardized full InChIKey.
     parent_id_to_keys: dict[str, set[str]] = defaultdict(set)
