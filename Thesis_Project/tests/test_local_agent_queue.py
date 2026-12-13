@@ -88,7 +88,7 @@ def test_export_writes_atomic_task_and_pending_state(tmp_path):
     envelope = task()
     result = queue.export_task(envelope)
 
-    assert result["status"] == "PENDING"
+    assert result["logical_status"] == "PENDING"
     assert (tmp_path / "queue" / "inbox" / "RUN-001" / "task.json").is_file()
     state = json.loads((tmp_path / "queue" / "inbox" / "RUN-001" / "state.json").read_text())
     assert state["logical_status"] == "PENDING"
