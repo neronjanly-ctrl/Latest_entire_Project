@@ -201,8 +201,24 @@
           },
           "allow_in_gwas_risk_discovery": { "const": false },
           "allow_in_clinical_mechanism_channel": { "type": "boolean" },
-          "notes": { "type": "string" }
-        }
+          "notes": { "type": "string" },
+          "allowed_ra_context_disease_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^EFO_[0-9]{7}$" }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "category": { "const": "DRUG_RESPONSE_OR_PHARMACOGENOMICS" }
+              },
+              "required": ["category"]
+            },
+            "then": { "required": ["allowed_ra_context_disease_ids"] }
+          }
+        ]
       }
     },
     "propagation_policy": {

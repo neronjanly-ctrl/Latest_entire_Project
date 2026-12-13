@@ -99,3 +99,11 @@ Known duplication debt (do not opportunistically refactor during the sprint): at
 ## 8. Gemini stage review gate
 
 Each stage is reviewed against a pinned commit. The submission contains the exact base/head SHA, incremental diff (split by file when needed), full raw pytest output, and explicit failed/skipped node IDs. Only spec/contract violations, silent data loss, safety-boundary failures, failing tests, or missing required edge tests are Blockers. Style/readability observations are Non-blockers and enter a TODO register. Maximum two review/fix rounds per stage.
+
+## 9. Stage 0 closeout prerequisites (2026-12-13)
+
+Before A3/B3 business implementation begins, the canonical branch must contain the 11 original A3–A7/B3–B7 Ticket snapshots (including B6a/B6b) with a SHA-256 manifest. Drug-response name confirmation is disabled by default: the configured EFO allowlist remains empty until verified IDs are explicitly approved; `MONDO_EXACT` and `NAME_CONFIRMED` provenance are emitted separately, and GWAS risk discovery remains excluded.
+
+The current web sandbox reports Python 3.13.5, pytest 9.0.2, PyYAML 6.0.3, jsonschema 4.26.0, and RDKit 2025.09.4. The project lock requires RDKit 2026.9.3. A4 deterministic tests may be labeled `PASS_WEB` only when they actually pass in this sandbox and every evidence record states the observed version mismatch; version-sensitive acceptance that requires the pinned 2026.9.3 build remains `BLOCKED_ENV` until that build is available. This is not a local WSL preflight and must never be reported as `PASS_LOCAL`.
+
+A3/A4/A5 remain unopened until the project owner receives Gemini's Stage 0 `PASS` against the pinned closeout commit. Each later phase retains the four-stage pinned-SHA review gate and the two-round maximum.

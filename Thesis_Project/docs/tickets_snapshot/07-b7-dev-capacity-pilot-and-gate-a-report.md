@@ -1,0 +1,13 @@
+# 07: B7 — 8–10 开发任务容量试点与 GATE-A 容量报告（Plan A / Plan B 对比）
+
+**What to build:** Deliver the dev-only capacity pilot orchestrator and capacity-budget calculator in `src/m4_benchmark/`, produce a mandatory **pre-execution dry-run pilot plan** for user confirmation before any live external API calls, execute the approved 8–10 dev-task pilot (never touching the 16 historical Holdout cases or launching the formal N=80 matrix), and generate `../Thesis_Runtime/reports/week1_capacity_report.md` comparing Plan A vs Plan B across dual quota baselines before pausing at **GATE-A**.
+
+**Blocked by:** 04: B4 — 分层抽样配置、确定性分层抽样器及 T03 验收; 05: B5 — 统一 Structured Retrieval Gateway 配置、日志缓存及 T04 验收; 06b: B6b — 国内 API 薄适配层与完整 T05 验收
+
+**Status:** ready-for-agent
+
+- [ ] Enforces hard programmatic guards rejecting any of the 16 historical Holdout cases from the 8–10 dev pilot list and blocking any formal N=80 main-matrix run prior to GATE-B approval.
+- [ ] Produces an explicit dry-run pilot plan (`case_id` list verified disjoint from the 16 Holdout cases, exact `model_id`s with `scnet_max` excluded from formal cells, planned `model × group` combinations, and estimated upper-bound token cost) and pauses for principal-investigator confirmation before spending live API quota.
+- [ ] Measures and truthfully distinguishes tested vs untested `model × group` cells across: true average & conservative high-quantile (P90/P95) token consumption **including thinking tokens** under relaxed `max_tokens`, gateway logical query counts/latency/cache hit rate, Codex & Antigravity queue export/import/handling minutes and daily throughput, three-layer **G0-Ref** (`Evidence-Anchored Adjudicated Reference`) pre-parse + dual-LLM evidence + PI adjudication minutes, and downstream M5/M6 + reference-free physical check (`proto`/`resproto`, redocking `RMSD <= 2.0 Å`) throughput.
+- [ ] Writes all pilot ledgers (`run_ledger.jsonl`) and raw responses to `../Thesis_Runtime/thesis_wave1b/`, and writes `../Thesis_Runtime/reports/week1_capacity_report.md` presenting **both** (1) 800k soft-cap gross capacity and (2) actual remaining free quota after subtracting read-only historical `../../CKB_RuntimeData/llm_benchmark/llm_usage_ledger.jsonl` consumption, with >=20% safety buffer, remaining workdays to 2027-01-10, explicit Plan A (`N=80`, 1330 logical tasks) vs Plan B (`N=80` domestic + `m=24–40` joint subset) and quota-tight fallback options (e.g., same-family higher-quota models or tighter joint subset).
+- [ ] Stops cleanly at **GATE-A** upon delivering `week1_capacity_report.md` and passing automated tests for the dry-run guard, holdout blocker, and dual-quota capacity calculator, awaiting principal-investigator decision on Plan A vs Plan B.

@@ -69,6 +69,9 @@ excluded_phenotypes:
   - category: DRUG_RESPONSE_OR_PHARMACOGENOMICS
     reason_code: OUT_OF_RA_SCOPE
     excluded_ids: []
+    # Populate only with PI-verified EFO drug-response IDs from the frozen source release.
+    # Empty by default: name-based RA context confirmation is disabled until explicit approval.
+    allowed_ra_context_disease_ids: []
     match_keywords:
       - drug response
       - treatment response

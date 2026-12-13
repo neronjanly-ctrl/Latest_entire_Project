@@ -207,6 +207,7 @@ class DiseaseScopeDecision:
     propagated: bool
     requires_direct_evidence_trace: bool
     note: str
+    disease_context_match: str | None = None
 
 
 @dataclass(frozen=True)
@@ -556,6 +557,34 @@ def historical_seeds_to_raw_candidates(
     )
 
 
+def _has_valid_ra_name_context(name: str | None, approved_synonyms: set[str]) -> bool:
+    """Require a whole-phrase RA match and reject negated, juvenile, or mixed contexts."""
+    if not name:
+        return False
+    normalized = name.strip().casefold()
+    if not normalized:
+        return False
+
+    excluded_context_patterns = (
+        r"\b(?:juvenile|pediatric|paediatric|childhood)\b",
+        r"\bnon[-\s]?ra\b",
+        r"\bnon[-\s]+(?:adult\s+)?rheumatoid\s+arthritis\b",
+        r"\b(?:without|no|not|absence\s+of|lack\s+of|free\s+of)\s+(?:a\s+diagnosis\s+of\s+)?(?:adult\s+)?rheumatoid\s+arthritis\b",
+        r"\b(?:without|no|not|absence\s+of|lack\s+of|free\s+of)\s+ra\b",
+        r"\b(?:rheumatoid\s+arthritis|ra)\s+(?:is\s+)?(?:excluded|absent|ruled\s+out|negative)\b",
+        r"\b(?:rheumatoid\s+arthritis|ra)\s+(?:or|and)\s+(?:another|other|mixed|composite|systemic\s+lupus|lupus|psoriatic\s+arthritis|osteoarthritis|spondyloarthritis|multiple\s+sclerosis|crohn(?:'s)?\s+disease|ulcerative\s+colitis)\b",
+        r"\b(?:another|other|mixed|composite|systemic\s+lupus|lupus|psoriatic\s+arthritis|osteoarthritis|spondyloarthritis|multiple\s+sclerosis|crohn(?:'s)?\s+disease|ulcerative\s+colitis)\s+(?:or|and|with)\s+(?:rheumatoid\s+arthritis|ra)\b",
+    )
+    if any(re.search(pattern, normalized, flags=re.IGNORECASE) for pattern in excluded_context_patterns):
+        return False
+
+    return any(
+        re.search(rf"\b{re.escape(synonym.casefold())}\b", normalized, flags=re.IGNORECASE)
+        for synonym in approved_synonyms
+        if synonym.strip()
+    )
+
+
 def evaluate_disease_scope(
     record: RawCandidateRecord,
     disease_scope: Mapping[str, Any],
@@ -687,18 +716,34 @@ def evaluate_disease_scope(
             category = non_clinical_rules[0]["category"]
             return _reject(category, f"Excluded phenotype category={category}")
 
-        # Only clinical-channel-eligible rule(s) matched (DRUG_RESPONSE_OR_PHARMACOGENOMICS).
-        # Spec §5.1: must ALSO pertain to RA patients and never enter GWAS risk discovery.
+        # Only the drug-response exception may enter CLINICAL_MECHANISM. All non-clinical
+        # exclusions have already returned above and therefore retain precedence.
         category = matched_rules[0]["category"]
-        has_ra_context = (
-            (norm_disease_id is not None and norm_disease_id in all_approved_ids)
-            or (
-                norm_disease_id is None
-                and norm_disease_name is not None
-                and any(syn in norm_disease_name for syn in all_approved_synonyms)
-            )
+        drug_response_rule = next(
+            (rule for rule in matched_rules
+             if rule["category"] == "DRUG_RESPONSE_OR_PHARMACOGENOMICS"),
+            None,
         )
-        if channel == "CLINICAL_MECHANISM" and source_lower != "gwas_catalog" and has_ra_context:
+        if drug_response_rule is None:
+            return _reject(category, f"Excluded phenotype category={category}")
+        allowed_drug_response_ids = {
+            disease_id.strip().upper()
+            for disease_id in drug_response_rule.get("allowed_ra_context_disease_ids", ())
+        }
+        has_valid_ra_name = _has_valid_ra_name_context(norm_disease_name, all_approved_synonyms)
+        is_mondo_exact = norm_disease_id == primary["id"].strip().upper()
+        is_allowlisted_drug_response_id = norm_disease_id in allowed_drug_response_ids
+        disease_context_match = (
+            "MONDO_EXACT" if is_mondo_exact and has_valid_ra_name
+            else "NAME_CONFIRMED" if is_allowlisted_drug_response_id and has_valid_ra_name
+            else None
+        )
+        has_ra_context = disease_context_match is not None
+        if (
+            channel == "CLINICAL_MECHANISM"
+            and source_lower != "gwas_catalog"
+            and has_ra_context
+        ):
             optional_database_reject = _optional_database_reject()
             if optional_database_reject is not None:
                 return optional_database_reject
@@ -712,11 +757,12 @@ def evaluate_disease_scope(
                 propagated=is_propagated,
                 requires_direct_evidence_trace=requires_trace,
                 note=f"RA treatment-response record routed strictly to clinical/mechanism channel ({category})",
+                disease_context_match=disease_context_match,
             )
         return _reject(
             category,
             f"Excluded phenotype category={category}"
-            + ("" if has_ra_context else " without verified RA disease context"),
+            + ("" if has_ra_context else " without verified RA disease context or approved drug-response ontology ID"),
         )
 
     # 2. Optional database RA-relation & drug-target-expansion guard (Spec §5.2)
@@ -1653,6 +1699,7 @@ def normalize_candidates(
                 "disease_id": rec.disease_id,
                 "disease_name": rec.disease_name,
                 "disease_scope_status": scope_decision.disease_scope_status,
+                "disease_context_match": scope_decision.disease_context_match,
                 "matched_scope_type": scope_decision.matched_scope_type,
                 "excluded_phenotype_category": scope_decision.excluded_category,
                 "direct_vs_propagated": scope_decision.direct_vs_propagated,

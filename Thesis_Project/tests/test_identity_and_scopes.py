@@ -143,6 +143,11 @@ def test_disease_scope_yaml_validates_against_schema_and_is_immutable() -> None:
 
     assert scope["protocol_version"] == "RA-TS-1.1"
     assert scope["primary_disease"]["id"] == "MONDO_0008383"
+    drug_response_rule = next(
+        item for item in scope["excluded_phenotypes"]
+        if item["category"] == "DRUG_RESPONSE_OR_PHARMACOGENOMICS"
+    )
+    assert drug_response_rule["allowed_ra_context_disease_ids"] == ()
     assert scope["include_all_descendants"] is False
     assert scope["allowed_subtypes"] == ()
     assert scope["propagation_policy"]["separate_direct_and_propagated"] is True
@@ -1452,6 +1457,192 @@ def test_normalize_candidates_reports_failed_optional_source_without_source_row(
         },
     )
     assert result.recommended_exit_code == ExitCode.TECHNICAL_BLOCKED
+
+
+
+def _drug_response_scope(*allowed_ids: str) -> dict[str, Any]:
+    scope = to_plain_data(load_disease_scope(DISEASE_SCOPE_PATH))
+    rule = next(
+        item for item in scope["excluded_phenotypes"]
+        if item["category"] == "DRUG_RESPONSE_OR_PHARMACOGENOMICS"
+    )
+    rule["allowed_ra_context_disease_ids"] = list(allowed_ids)
+    return scope
+
+
+def _drug_response_record(
+    *, disease_id: str, disease_name: str,
+    source_id: str = "europe_pmc", channel: str = "CLINICAL_MECHANISM",
+) -> RawCandidateRecord:
+    return RawCandidateRecord(
+        source_id=source_id,
+        source_record_id="drug-response:test",
+        raw_identifier="JAK1",
+        raw_symbol="JAK1",
+        disease_id=disease_id,
+        disease_name=disease_name,
+        discovery_channel=channel,
+    )
+
+
+def test_drug_response_default_empty_allowlist_rejects_name_only_confirmation() -> None:
+    scope = to_plain_data(load_disease_scope(DISEASE_SCOPE_PATH))
+    rule = next(
+        item for item in scope["excluded_phenotypes"]
+        if item["category"] == "DRUG_RESPONSE_OR_PHARMACOGENOMICS"
+    )
+    assert rule["allowed_ra_context_disease_ids"] == []
+    decision = evaluate_disease_scope(
+        _drug_response_record(
+            disease_id="EFO_0001234",
+            disease_name="response to methotrexate in rheumatoid arthritis",
+        ),
+        scope,
+    )
+    assert decision.in_scope is False
+    assert decision.disease_context_match is None
+
+
+def test_drug_response_rejects_non_allowlisted_id_even_when_name_matches_ra() -> None:
+    decision = evaluate_disease_scope(
+        _drug_response_record(
+            disease_id="EFO_0009999",
+            disease_name="response to methotrexate in rheumatoid arthritis",
+        ),
+        _drug_response_scope("EFO_0001234"),
+    )
+    assert decision.in_scope is False
+    assert decision.disease_context_match is None
+
+
+@pytest.mark.parametrize(
+    "disease_name",
+    [
+        "without rheumatoid arthritis response to methotrexate",
+        "juvenile rheumatoid arthritis response to methotrexate",
+        "non-RA response to methotrexate",
+        "rheumatoid arthritis or systemic lupus erythematosus response to methotrexate",
+        "response to methotrexate without rheumatoid arthritis",
+    ],
+)
+def test_drug_response_rejects_negated_juvenile_or_mixed_ra_context(disease_name: str) -> None:
+    decision = evaluate_disease_scope(
+        _drug_response_record(disease_id="EFO_0001234", disease_name=disease_name),
+        _drug_response_scope("EFO_0001234"),
+    )
+    assert decision.in_scope is False
+    assert decision.disease_context_match is None
+
+
+def test_drug_response_rejects_allowlisted_id_without_whole_phrase_ra_name() -> None:
+    decision = evaluate_disease_scope(
+        _drug_response_record(
+            disease_id="EFO_0001234",
+            disease_name="response to methotrexate in pseudorheumatoid arthritis cohort",
+        ),
+        _drug_response_scope("EFO_0001234"),
+    )
+    assert decision.in_scope is False
+    assert decision.disease_context_match is None
+
+
+def test_drug_response_allowlisted_id_and_valid_ra_name_is_name_confirmed() -> None:
+    decision = evaluate_disease_scope(
+        _drug_response_record(
+            disease_id="EFO_0001234",
+            disease_name="response to methotrexate in rheumatoid arthritis",
+        ),
+        _drug_response_scope("EFO_0001234"),
+    )
+    assert decision.in_scope is True
+    assert decision.matched_scope_type == "CLINICAL_MECHANISM_ONLY"
+    assert decision.disease_context_match == "NAME_CONFIRMED"
+
+
+def test_drug_response_exact_primary_mondo_is_mondo_exact() -> None:
+    decision = evaluate_disease_scope(
+        _drug_response_record(
+            disease_id="MONDO_0008383",
+            disease_name="response to methotrexate in rheumatoid arthritis",
+        ),
+        _drug_response_scope(),
+    )
+    assert decision.in_scope is True
+    assert decision.disease_context_match == "MONDO_EXACT"
+
+
+@pytest.mark.parametrize(
+    ("source_id", "channel"),
+    [
+        ("gwas_catalog", "CLINICAL_MECHANISM"),
+        ("europe_pmc", "GWAS_RISK_DISCOVERY"),
+    ],
+)
+def test_drug_response_is_never_admitted_to_gwas_risk_discovery(
+    source_id: str, channel: str,
+) -> None:
+    decision = evaluate_disease_scope(
+        _drug_response_record(
+            disease_id="EFO_0001234",
+            disease_name="response to methotrexate in rheumatoid arthritis",
+            source_id=source_id,
+            channel=channel,
+        ),
+        _drug_response_scope("EFO_0001234"),
+    )
+    assert decision.in_scope is False
+    assert decision.disease_context_match is None
+
+
+def test_nonclinical_juvenile_exclusion_has_priority_over_allowlisted_drug_response() -> None:
+    decision = evaluate_disease_scope(
+        _drug_response_record(
+            disease_id="EFO_0001234",
+            disease_name="juvenile rheumatoid arthritis response to methotrexate",
+        ),
+        _drug_response_scope("EFO_0001234"),
+    )
+    assert decision.in_scope is False
+    assert decision.excluded_category == "NON_ADULT_OR_JUVENILE_ARTHRITIS"
+
+
+def test_normalized_candidate_sources_persist_disease_context_match() -> None:
+    record = _drug_response_record(
+        disease_id="EFO_0001234",
+        disease_name="response to methotrexate in rheumatoid arthritis",
+    )
+    result = normalize_candidates(
+        (record,),
+        snapshot=_build_reference_snapshot(),
+        disease_scope=_drug_response_scope("EFO_0001234"),
+    )
+    assert result.candidate_sources[0]["disease_context_match"] == "NAME_CONFIRMED"
+
+
+def test_disease_scope_schema_rejects_non_efo_or_malformed_drug_response_ids(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DISEASE_SCOPE_PATH.read_text(encoding="utf-8"))
+    drug_rule = next(
+        item for item in raw["excluded_phenotypes"]
+        if item["category"] == "DRUG_RESPONSE_OR_PHARMACOGENOMICS"
+    )
+    drug_rule["allowed_ra_context_disease_ids"] = ["MONDO_0008383"]
+    bad_path = tmp_path / "bad_drug_response_id.yaml"
+    bad_path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ConfigContractError):
+        load_disease_scope(bad_path)
+
+
+def test_disease_scope_schema_rejects_unapproved_extra_drug_response_properties(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DISEASE_SCOPE_PATH.read_text(encoding="utf-8"))
+    drug_rule = next(
+        item for item in raw["excluded_phenotypes"]
+        if item["category"] == "DRUG_RESPONSE_OR_PHARMACOGENOMICS"
+    )
+    drug_rule["unexpected_override"] = True
+    bad_path = tmp_path / "bad_drug_response_scope.yaml"
+    bad_path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ConfigContractError):
+        load_disease_scope(bad_path)
 
 
 def test_historical_seeds_bridge_and_tsv_snapshot_loader(tmp_path: Path) -> None:
