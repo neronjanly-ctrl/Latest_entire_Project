@@ -1,0 +1,42 @@
+name: B4 deterministic stratified sampler tests
+
+on:
+  push:
+    branches:
+      - web/ra-kdp-complete
+    paths:
+      - Thesis_Project/src/m4_benchmark/stratified_sampler.py
+      - Thesis_Project/configs/benchmark_sampling_plan.yaml
+      - Thesis_Project/tests/test_stratified_sampler.py
+      - .github/workflows/b4-stratified-sampler.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Thesis_Project/src/m4_benchmark/stratified_sampler.py
+      - Thesis_Project/configs/benchmark_sampling_plan.yaml
+      - Thesis_Project/tests/test_stratified_sampler.py
+      - .github/workflows/b4-stratified-sampler.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  b4-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and test dependencies
+        working-directory: Thesis_Project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run B4 sampler contract tests
+        working-directory: Thesis_Project
+        run: python -m pytest -o addopts='' tests/test_stratified_sampler.py
