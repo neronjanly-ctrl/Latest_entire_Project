@@ -160,7 +160,7 @@ def test_capacity_report_contains_plan_a_b_workdays_and_waits_at_gate_a(tmp_path
     )
     markdown = render_capacity_report(report)
     assert "Plan A" in markdown and "Plan B" in markdown
-    assert "1330" in markdown
+    assert "1,330" in markdown
     assert "GATE-A" in markdown
     assert report["remaining_workdays_to_2027_01_10"] > 0
     outputs = write_capacity_outputs(report, tmp_path)
