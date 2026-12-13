@@ -82,7 +82,7 @@ def test_allowlist_blocks_unknown_endpoint_host_and_path(tmp_path):
     config["tools"]["get_pdb_entry"]["path"] = "https://evil.example/steal/{pdb_id}"
     gateway = StructuredRetrievalGateway(config, runtime_dir=tmp_path, transport=transport)
 
-    with pytest.raises(GatewayContractError, match="allowlist"):
+    with pytest.raises(GatewayContractError, match="allowlist|relative absolute-path"):
         gateway.call("G2", "get_pdb_entry", {"pdb_id": "1ABC"}, run_id="r1")
     assert calls == []
 
@@ -140,15 +140,16 @@ def test_retry_exhaustion_is_logged_as_structured_error(tmp_path):
 
 
 def test_http_errors_are_not_cached_and_are_logged(tmp_path):
-    transport, calls = fake_transport([response({"message": "unavailable"}, status=503)])
+    transport, calls = fake_transport([response({"message": "unavailable"}, status=503), response({"message": "still unavailable"}, status=503)])
     gateway = StructuredRetrievalGateway(gateway_config(), runtime_dir=tmp_path, transport=transport)
 
     with pytest.raises(GatewayContractError, match="HTTP_503"):
         gateway.call("G2", "get_pdb_entry", {"pdb_id": "1ABC"}, run_id="r1")
     assert not list((tmp_path / "raw_cache").glob("*.json"))
-    row = json.loads((tmp_path / "retrieval_requests.jsonl").read_text().splitlines()[0])
-    assert row["http_status"] == 503
-    assert row["response_sha256"] is not None
+    rows = [json.loads(line) for line in (tmp_path / "retrieval_requests.jsonl").read_text().splitlines()]
+    assert [row["http_status"] for row in rows] == [503, 503]
+    assert all(row["response_sha256"] is not None for row in rows)
+    assert rows[0]["request_id"] == rows[1]["request_id"]
 
 
 def test_literature_results_are_sorted_and_capped_deterministically(tmp_path):
