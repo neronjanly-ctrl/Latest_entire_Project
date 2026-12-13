@@ -86,6 +86,7 @@ def test_unreviewed_manual_literature_mapping_cannot_count():
     manual = {
         "target_uniprot": "P11111", "axis_id": "A06", "sub_branch": "protein_citrullination",
         "mapping_id": "manual-1", "evidence_id": "lit-1", "evidence_hash": "a" * 64,
+        "relation": "DIRECT_PARTICIPANT", "pmid": "123456", "excerpt_locator": "p. 4, paragraph 2",
         "review_decision": None,
     }
     result = build_axis_coverage([], [manual], scope_config(), approved_human_reviewer_ids=["PI-001"])
@@ -108,6 +109,7 @@ def test_signed_manual_a06_mapping_counts_only_after_allowlisted_human_review():
     manual = {
         "target_uniprot": "P11111", "axis_id": "A06", "sub_branch": "protein_citrullination",
         "mapping_id": "manual-1", "evidence_id": "lit-1", "evidence_hash": "a" * 64,
+        "relation": "DIRECT_PARTICIPANT", "pmid": "123456", "excerpt_locator": "p. 4, paragraph 2",
         "review_decision": decision,
     }
     result = build_axis_coverage([], [manual], scope_config(), approved_human_reviewer_ids=["PI-001"])
@@ -125,6 +127,7 @@ def test_manual_mapping_rejects_ai_signature_and_hash_mismatch():
     manual = {
         "target_uniprot": "P11111", "axis_id": "A06", "sub_branch": "protein_citrullination",
         "mapping_id": "manual-1", "evidence_id": "lit-1", "evidence_hash": "b" * 64,
+        "relation": "DIRECT_PARTICIPANT", "pmid": "123456", "excerpt_locator": "p. 4, paragraph 2",
         "review_decision": decision,
     }
     result = build_axis_coverage([], [manual], scope_config(), approved_human_reviewer_ids=["PI-001"])
@@ -136,6 +139,7 @@ def test_unknown_axis_and_ad_hoc_other_axis_are_rejected():
     manual = {
         "target_uniprot": "P11111", "axis_id": "OTHER", "sub_branch": "misc",
         "mapping_id": "manual-1", "evidence_id": "lit-1", "evidence_hash": "a" * 64,
+        "relation": "DIRECT_PARTICIPANT", "pmid": "123456", "excerpt_locator": "p. 4, paragraph 2",
         "review_decision": None,
     }
     with __import__("pytest").raises(AxisMappingContractError, match="axis_id"):
