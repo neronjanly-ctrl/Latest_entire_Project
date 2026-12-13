@@ -1,0 +1,49 @@
+protocol_version: B7-1.0
+formal_groups: [G2, G3, G4]
+soft_cap_tokens: 800000
+safety_buffer_fraction: 0.20
+formal_n: 80
+plan_b_joint_subset_range: [24, 40]
+plan_b_joint_subset_n: 32
+dev_pilot_allowed_n: [8, 9, 10]
+remaining_work_target: "2027-01-10"
+models:
+  qwen:
+    family: api
+    model_id_env: RA_KDP_QWEN_MODEL_ID
+    include_in_formal_benchmark: true
+    max_input_tokens: 32768
+    max_output_tokens: 16384
+  deepseek:
+    family: api
+    model_id_env: RA_KDP_DEEPSEEK_MODEL_ID
+    include_in_formal_benchmark: true
+    max_input_tokens: 32768
+    max_output_tokens: 16384
+  glm:
+    family: api
+    model_id_env: RA_KDP_GLM_MODEL_ID
+    include_in_formal_benchmark: true
+    max_input_tokens: 32768
+    max_output_tokens: 16384
+  codex:
+    family: agent
+    model_id_env: RA_KDP_CODEX_MODEL_ID
+    include_in_formal_benchmark: true
+    max_input_tokens: 32768
+    max_output_tokens: 16384
+  antigravity:
+    family: agent
+    model_id_env: RA_KDP_ANTIGRAVITY_MODEL_ID
+    include_in_formal_benchmark: true
+    max_input_tokens: 32768
+    max_output_tokens: 16384
+  scnet_max:
+    family: api
+    model_id_env: RA_KDP_SCNET_MODEL_ID
+    include_in_formal_benchmark: false
+    max_input_tokens: 32768
+    max_output_tokens: 16384
+historical_usage_ledger: "../../CKB_RuntimeData/llm_benchmark/llm_usage_ledger.jsonl"
+runtime_output_root: "../Thesis_Runtime/thesis_wave1b/"
+report_output_root: "../Thesis_Runtime/reports/"
