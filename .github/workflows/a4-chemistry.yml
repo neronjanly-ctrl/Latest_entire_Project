@@ -42,4 +42,8 @@ jobs:
           python -m pip install -e .
       - name: Run A4 chemistry contract tests
         working-directory: Thesis_Project
-        run: python -m pytest -o addopts='' tests/test_chemistry.py
+        run: >-
+          python -m pytest -o addopts=''
+          tests/test_chemistry.py
+          tests/test_disease_evidence.py
+          tests/test_common_hashing.py

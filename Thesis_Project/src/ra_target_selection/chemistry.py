@@ -40,7 +40,6 @@ _COMPATIBLE_BINDING_SCOPES = frozenset({"SAME_SITE_SUPPORTED", "TARGET_ONLY_SITE
 _DIRECT_RELATIONS = frozenset({"D", "DIRECT", "DIRECT_SINGLE_PROTEIN"})
 _CHEMBL_ID_RE = re.compile(r"^CHEMBL\d+$", re.IGNORECASE)
 _INCHIKEY_RE = re.compile(r"^[A-Z]{14}-[A-Z]{10}-[A-Z]$")
-_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _HEAVY_METAL_ATOMIC_NUMBERS = frozenset(
     {
         21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
@@ -148,6 +147,8 @@ def convert_concentration_to_nm(value: Any, unit: str) -> float:
     """Convert a positive finite concentration using only the frozen molar-unit whitelist."""
     if unit not in _UNIT_TO_NM:
         raise ChemistryContractError(f"Unsupported concentration unit: {unit!r}")
+    if isinstance(value, bool):
+        raise ChemistryContractError("Concentration value must be numeric, not boolean")
     try:
         number = float(value)
     except (TypeError, ValueError) as exc:
@@ -281,6 +282,18 @@ def _required_text(row: Mapping[str, Any], field: str, location: str) -> str:
     return str(value).strip()
 
 
+def _exact_integer(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or not number.is_integer():
+        return None
+    return int(number)
+
+
 def _validate_input_records(records: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     if isinstance(records, (str, bytes, Mapping)):
         raise ChemistryContractError("records must be an iterable of activity-record mappings")
@@ -323,12 +336,9 @@ def _validate_input_records(records: Iterable[Mapping[str, Any]]) -> list[dict[s
         row["target_component_accessions"] = [item.strip().upper() for item in components]
 
         for field in ("target_taxon_id", "confidence_score"):
-            try:
-                parsed = int(row[field])
-            except (TypeError, ValueError) as exc:
-                raise ChemistryContractError(f"{location}: {field} must be an integer") from exc
-            if isinstance(row[field], bool):
-                raise ChemistryContractError(f"{location}: {field} must be an integer")
+            parsed = _exact_integer(row[field])
+            if parsed is None:
+                raise ChemistryContractError(f"{location}: {field} must be an exact integer")
             row[field] = parsed
 
         smiles = row.get("parent_smiles") or row.get("canonical_smiles")
@@ -362,7 +372,13 @@ def _validate_input_records(records: Iterable[Mapping[str, Any]]) -> list[dict[s
 def _json_safe(value: Any) -> Any:
     if isinstance(value, Mapping):
         return {str(key): _json_safe(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple, set, frozenset)):
+    if isinstance(value, (set, frozenset)):
+        safe_items = [_json_safe(item) for item in value]
+        return sorted(
+            safe_items,
+            key=lambda item: json.dumps(item, sort_keys=True, ensure_ascii=False),
+        )
+    if isinstance(value, (list, tuple)):
         return [_json_safe(item) for item in value]
     if isinstance(value, float) and not math.isfinite(value):
         if math.isnan(value):
@@ -388,10 +404,7 @@ def _target_mapping_reason(row: Mapping[str, Any], config: Mapping[str, Any]) ->
         return "NO_DIRECT_TARGET_MAPPING"
 
     if "target_component_count" in row and row["target_component_count"] is not None:
-        try:
-            component_count = int(row["target_component_count"])
-        except (TypeError, ValueError):
-            return "NO_DIRECT_TARGET_MAPPING"
+        component_count = _exact_integer(row["target_component_count"])
         if component_count != 1:
             return "NO_DIRECT_TARGET_MAPPING"
 
@@ -399,10 +412,8 @@ def _target_mapping_reason(row: Mapping[str, Any], config: Mapping[str, Any]) ->
     if component_taxa is not None:
         if not isinstance(component_taxa, (list, tuple)) or len(component_taxa) != 1:
             return "NO_DIRECT_TARGET_MAPPING"
-        try:
-            if int(component_taxa[0]) != 9606:
-                return "NO_DIRECT_TARGET_MAPPING"
-        except (TypeError, ValueError):
+        component_taxon = _exact_integer(component_taxa[0])
+        if component_taxon != 9606:
             return "NO_DIRECT_TARGET_MAPPING"
 
     if "target_relation" in row and row["target_relation"] is not None:
@@ -519,7 +530,7 @@ def _normalize_parent_structure(row: Mapping[str, Any], config: Mapping[str, Any
 
         if config["exclude_polymers_and_macropeptides"] and (
             is_polymer or (is_peptide and (amide_bonds > 10 or molecular_weight > 500.0))
-            or amide_bonds > 10
+            or amide_bonds >= 10
         ):
             compatibility_reasons.append("POLYMER_OR_MACROPEPTIDE")
         if molecular_weight > float(config["max_molecular_weight_da"]):
@@ -554,6 +565,23 @@ def _normalize_parent_structure(row: Mapping[str, Any], config: Mapping[str, Any
         > float(config["molecular_weight_report_flag_da"]),
         compatibility_reasons=tuple(sorted(set(compatibility_reasons))),
     )
+
+
+def _citation_identifier(row: Mapping[str, Any]) -> str | None:
+    pmid = row.get("pmid")
+    if pmid is not None and str(pmid).strip():
+        normalized_pmid = re.sub(r"^pmid\s*:\s*", "", str(pmid).strip(), flags=re.IGNORECASE)
+        return f"PMID:{normalized_pmid}"
+    doi = row.get("doi")
+    if doi is not None and str(doi).strip():
+        normalized_doi = str(doi).strip().casefold()
+        normalized_doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", normalized_doi)
+        normalized_doi = re.sub(r"^doi\s*:\s*", "", normalized_doi)
+        return f"DOI:{normalized_doi}"
+    document_id = row.get("document_chembl_id")
+    if document_id is not None and str(document_id).strip():
+        return f"CHEMBL_DOC:{str(document_id).strip().upper()}"
+    return None
 
 
 def _activity_annotation(row: Mapping[str, Any]) -> str | None:
@@ -728,7 +756,7 @@ def _prepare_record(
         relation=relation,
         value_nM=value_nm,
         p_activity=value_pactivity,
-        document_id=row.get("document_chembl_id"),
+        document_id=_citation_identifier(row),
         binding_scope=binding_scope,
         annotation=_activity_annotation(row),
         structure=structure,
@@ -841,8 +869,8 @@ def _fp2_result(
         raise ChemistryContractError("fp2_validator result[0] must be a boolean")
     if fp_hash is not None and not isinstance(fp_hash, str):
         raise ChemistryContractError("fp2_validator result[1] must be a string or None")
-    if fp_hash is not None and fp_hash and not _SHA256_RE.fullmatch(fp_hash):
-        raise ChemistryContractError("fp2_validator fp_hash must be a lowercase SHA-256 when provided")
+    if fp_hash is not None and not fp_hash.strip():
+        fp_hash = None
     if ok:
         return "READY", fp_hash, None
     return "FAILED", fp_hash, "FP2_VALIDATION_FAILED"

@@ -111,6 +111,19 @@ def test_missing_join_contract_field_fails_closed() -> None:
         run([row])
 
 
+def test_fractional_taxon_and_confidence_values_are_not_truncated_to_valid_integers() -> None:
+    with pytest.raises(ContractError):
+        run([make_row(target_taxon_id=9606.5)])
+    with pytest.raises(ContractError):
+        run([make_row(confidence=9.5)])
+
+
+def test_boolean_concentration_is_not_coerced_to_one_nanomolar() -> None:
+    result = run([make_row(value=True)])
+    assert "INVALID_VALUE" in result.activity_records[0]["reason_codes"]
+    assert summary_for(result)["n_active_unique_fp_ready"] == 0
+
+
 def test_non_single_protein_or_non_unique_component_never_maps_to_a_target() -> None:
     complex_row = make_row(target_type="PROTEIN COMPLEX", components=["P12345", "Q11111"])
     multi_component_row = make_row(
@@ -267,6 +280,13 @@ def test_t11_fp2_failure_does_not_count_toward_the_fifteen_compound_gate() -> No
     summary = summary_for(result)
     assert summary["n_active_unique"] == 15
     assert summary["n_active_unique_fp_ready"] == 14
+    sensitivity = result.chemistry_sensitivity[0]
+    assert sensitivity["passes_10"] is True
+    assert sensitivity["passes_15"] is False
+    assert sensitivity["passes_20"] is False
+    assert sensitivity["ki_kd_passes_10"] is True
+    assert sensitivity["ki_kd_passes_15"] is False
+    assert sensitivity["ki_kd_passes_20"] is False
     failed = next(row for row in result.reference_compounds if row["parent_chembl_id"] == "CHEMBL00001")
     assert "FP_GENERATION_FAILED" in failed["reason_codes"]
 
@@ -382,6 +402,18 @@ def test_duplicate_citation_rows_are_retained_in_audit_but_not_double_aggregated
     assert sum(row["n_measurements"] for row in result.reference_compounds[0]["assay_endpoint_summaries"]) == 1
 
 
+def test_pmid_is_the_cross_document_citation_dedup_key_when_available() -> None:
+    rows = [
+        make_row(activity_id="ACT-1", parent=1, value=100, document_id="DOC-A", pmid="123456"),
+        make_row(activity_id="ACT-2", parent=1, molecule=20001, value=100, document_id="DOC-B", pmid="123456"),
+    ]
+    result = run(rows)
+    assert sum(
+        row["n_measurements"]
+        for row in result.reference_compounds[0]["assay_endpoint_summaries"]
+    ) == 1
+
+
 def test_ki_kd_only_sensitivity_is_reported_separately_from_ic50_coverage() -> None:
     rows = [
         make_row(activity_id="ACT-KI", parent=1, smiles="CCO", endpoint="Ki", value=50),
@@ -400,6 +432,12 @@ def test_no_fp2_validator_never_claims_fingerprint_readiness() -> None:
     assert summary_for(result)["n_active_unique"] == 1
     assert summary_for(result)["n_active_unique_fp_ready"] == 0
     assert result.reference_compounds[0]["fp2_status"] == "NOT_VALIDATED"
+
+
+def test_fp2_validator_hash_is_an_opaque_adapter_value_not_a_fake_readiness_inference() -> None:
+    result = run([make_row()], validator=lambda _smiles: (True, "openbabel-fp2:sha256:abc"))
+    assert summary_for(result)["n_active_unique_fp_ready"] == 1
+    assert result.reference_compounds[0]["fp2_hash"] == "openbabel-fp2:sha256:abc"
 
 
 def test_output_writer_emits_the_frozen_artifact_set_and_wf45_csv_contract(tmp_path: Path) -> None:
@@ -421,6 +459,14 @@ def test_output_writer_emits_the_frozen_artifact_set_and_wf45_csv_contract(tmp_p
     assert rows[0]["ID"].startswith("CHEMBL")
     assert rows[0]["IsActive"] == "1"
     assert set(paths) >= {"activity_records.jsonl", "reference_compounds.tsv", "chemistry_summary.tsv"}
+
+
+def test_c01_to_c06_assay_count_survives_a_later_structure_identity_failure() -> None:
+    result = run([make_row(smiles="C(")])
+    summary = summary_for(result)
+    assert summary["n_filtered_assays"] == 1
+    assert summary["n_parent_molecules"] == 0
+    assert "IDENTITY_AMBIGUOUS" in result.activity_records[0]["reason_codes"]
 
 
 def test_c06_validity_anomaly_and_ambiguous_mixture_enter_human_review_queue(tmp_path: Path) -> None:
