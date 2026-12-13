@@ -106,8 +106,9 @@ def test_dual_quota_baselines_apply_twenty_percent_safety_buffer():
     report = build_capacity_report(
         plan,
         token_usage_samples=[],
-        quota_snapshot={"qwen": {"remaining_free_tokens": 100000}},
+        quota_snapshot={"qwen": {"free_quota_baseline_tokens": 100000}},
         historical_ledger_records=[{"provider_profile": "qwen", "usage": {"total_tokens": 25000}}],
+        historical_ledger_status="READABLE",
         soft_cap_tokens=800000,
         as_of_date="2026-12-13",
     )
@@ -126,6 +127,7 @@ def test_ambiguous_billing_is_not_silently_treated_as_zero_usage():
         historical_ledger_records=[
             {"provider_profile": "qwen", "event": "AMBIGUOUS_BILLING", "usage": {"total_tokens": "not_available"}}
         ],
+        historical_ledger_status="READABLE",
         as_of_date="2026-12-13",
     )
     assert report["quota_baselines"]["actual_remaining_free_quota"]["by_profile"]["qwen"]["status"] == "AMBIGUOUS_BILLING_UNRESOLVED"
@@ -173,3 +175,19 @@ def test_checked_in_model_profile_config_has_scnet_formal_exclusion():
 
     profiles = load_model_profiles()
     assert profiles["scnet_max"]["include_in_formal_benchmark"] is False
+
+
+
+def test_actual_quota_is_not_reported_when_historical_ledger_is_unavailable():
+    plan = build_dry_run_pilot_plan(dev_tasks(), model_profiles())
+    report = build_capacity_report(
+        plan,
+        token_usage_samples=[],
+        quota_snapshot={"qwen": {"free_quota_baseline_tokens": 100000}},
+        historical_ledger_records=[],
+        historical_ledger_status="NOT_AVAILABLE",
+        as_of_date="2026-12-13",
+    )
+    actual = report["quota_baselines"]["actual_remaining_free_quota"]
+    assert actual["status"] == "HISTORICAL_LEDGER_NOT_AVAILABLE"
+    assert actual["by_profile"]["qwen"]["remaining_tokens"] is None
