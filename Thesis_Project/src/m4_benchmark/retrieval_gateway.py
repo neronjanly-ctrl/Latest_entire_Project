@@ -155,6 +155,15 @@ def _validate_config(config: Mapping[str, Any]) -> None:
             raise GatewayContractError(f"environments.{name}.group_ids must be exactly [G2, G3]")
     if "G4" not in config.get("forbidden_groups", []):
         raise GatewayContractError("G4 must be explicitly listed in forbidden_groups")
+    approved_origins = {
+        "rcsb": "https://data.rcsb.org",
+        "pdbe": "https://www.ebi.ac.uk",
+        "uniprot": "https://rest.uniprot.org",
+        "europe_pmc": "https://www.ebi.ac.uk",
+    }
+    for endpoint_name, endpoint in endpoints.items():
+        if endpoint_name not in approved_origins or endpoint.get("base_url") != approved_origins[endpoint_name]:
+            raise GatewayContractError(f"Endpoint {endpoint_name!r} is not an approved public read-only origin")
     for tool_name, tool in tools.items():
         if not isinstance(tool, Mapping):
             raise GatewayContractError(f"tools.{tool_name} must be a mapping")
@@ -269,6 +278,20 @@ class StructuredRetrievalGateway:
                 f"{tool_name} requires exactly parameters {sorted(required)}"
             )
         clean_params = {key: str(value).strip() for key, value in params.items()}
+        for key in ("pdb_id",):
+            if key in clean_params and not (
+                len(clean_params[key]) == 4 and clean_params[key].isalnum()
+            ):
+                raise GatewayContractError(f"{key} must be a four-character PDB identifier")
+        if "assembly_id" in clean_params and not clean_params["assembly_id"].isdigit():
+            raise GatewayContractError("assembly_id must be numeric")
+        if "asym_id" in clean_params and not clean_params["asym_id"].isalnum():
+            raise GatewayContractError("asym_id must be alphanumeric")
+        if "accession" in clean_params and not (
+            clean_params["accession"].split("-")[0].isalnum()
+            and 6 <= len(clean_params["accession"].split("-")[0]) <= 10
+        ):
+            raise GatewayContractError("accession must be a UniProt-like stable identifier")
         if any(not value for value in clean_params.values()):
             raise GatewayContractError("Retrieval parameters must be non-empty strings")
         if any(any(ch in value for ch in ("\r", "\n", "\x00")) for value in clean_params.values()):
@@ -392,12 +415,10 @@ class StructuredRetrievalGateway:
             if not isinstance(node, list):
                 raise GatewayContractError(f"UPSTREAM_SCHEMA_CHANGED: {items_path} must be a list")
             if tool.get("sort_key") == "publication_date_pmid":
+                node = sorted(node, key=lambda row: str(row.get("pmid") or ""))
                 node = sorted(
                     node,
-                    key=lambda row: (
-                        str(row.get("firstPublicationDate") or row.get("pubYear") or ""),
-                        str(row.get("pmid") or ""),
-                    ),
+                    key=lambda row: str(row.get("firstPublicationDate") or row.get("pubYear") or ""),
                     reverse=True,
                 )
             bounded = node[: self.config["runtime"]["max_items_per_query"]]
