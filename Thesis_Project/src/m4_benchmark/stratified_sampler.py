@@ -384,6 +384,29 @@ def build_benchmark_sampling_plan(
     plan_a_total = 15 * n_selected + 5 * na + 10 * nr
     plan_a_agent = 6 * n_selected + 2 * na + 4 * nr
     plan_a_api = 9 * n_selected + 3 * na + 6 * nr
+    joint_range = frozen.get("plan_b_joint_subset_range", [24, 40])
+    joint_subset_n = int(frozen.get("plan_b_joint_subset_n", 32))
+    if (
+        not isinstance(joint_range, list) or len(joint_range) != 2
+        or not all(isinstance(value, int) for value in joint_range)
+        or not joint_range[0] <= joint_subset_n <= joint_range[1]
+    ):
+        raise SamplingContractError("Plan B joint subset size must be within the frozen 24..40 range")
+    plan_b_agent = 6 * joint_subset_n + 2 * na + 4 * nr
+    plan_b_api = 9 * n_selected + 3 * na + 6 * nr
+    plan_b_total = plan_b_agent + plan_b_api
+    available_strata = {
+        tag: sum(tag in row["complexity_pre_tags"] for row in formal_candidates)
+        for tag in _COMPLEXITY_PRIORITY
+    }
+    selected_strata = {
+        tag: sum(tag in row["complexity_pre_tags"] for row in selected)
+        for tag in _COMPLEXITY_PRIORITY
+    }
+    stratum_shortfalls = {
+        tag: max(0, min(5, available_strata[tag]) - selected_strata[tag])
+        for tag in _COMPLEXITY_PRIORITY if available_strata[tag]
+    }
     manifest_payload = {
         "seed": seed,
         "benchmark_manifest": benchmark_manifest,
@@ -423,7 +446,14 @@ def build_benchmark_sampling_plan(
         "dev_cluster_count": len(dev_cluster_set),
         "manifest_sha256": manifest_hash,
         "selection_design": "NON_PROBABILITY_REPRESENTATIVE",
-        "plan_b_joint_subset_range": frozen.get("plan_b_joint_subset_range", [24, 40]),
+        "plan_b_joint_subset_range": joint_range,
+        "plan_b_joint_subset_n": joint_subset_n,
+        "plan_b_total_logical_calls": plan_b_total,
+        "plan_b_agent_calls": plan_b_agent,
+        "plan_b_api_calls": plan_b_api,
+        "complexity_stratum_available_counts": available_strata,
+        "complexity_stratum_selected_counts": selected_strata,
+        "complexity_stratum_shortfalls_vs_minimum_5": stratum_shortfalls,
         "mechanism_ablation_n_a": na,
         "mechanism_ablation_n_r": nr,
         "validator_replay_additional_calls": 0,
