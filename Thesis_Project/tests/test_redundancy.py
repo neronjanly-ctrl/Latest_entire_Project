@@ -52,7 +52,7 @@ def test_ligand_jaccard_is_set_based_and_empty_sets_are_unknown():
 
 def test_same_identity_is_merged_without_cross_protein_deletion():
     result = evaluate_redundancy_pairs(
-        [{"left_target_id": "UP:P11111", "right_target_id": "UP:P11111", "same_identity": True}],
+        [{"pair_id": "same-identity", "left_target_id": "UP:P11111", "right_target_id": "UP:P11111", "same_identity": True}],
         approved_human_reviewer_ids=["PI-001"],
     )
     assert result["pair_decisions"][0]["status"] == "SAME_IDENTITY_MERGE"
