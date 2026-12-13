@@ -1,0 +1,45 @@
+name: A4 chemistry cleaning tests
+
+on:
+  push:
+    branches:
+      - web/ra-kdp-complete
+    paths:
+      - Thesis_Project/src/ra_target_selection/chemistry.py
+      - Thesis_Project/tests/test_chemistry.py
+      - Thesis_Project/configs/selection_config.yaml
+      - Thesis_Project/configs/requirements_wave1a.lock
+      - .github/workflows/a4-chemistry.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Thesis_Project/src/ra_target_selection/chemistry.py
+      - Thesis_Project/tests/test_chemistry.py
+      - Thesis_Project/configs/selection_config.yaml
+      - Thesis_Project/configs/requirements_wave1a.lock
+      - .github/workflows/a4-chemistry.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  a4-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the frozen Wave 1A environment
+        working-directory: Thesis_Project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r configs/requirements_wave1a.lock
+          python -m pip install -e .
+      - name: Run A4 chemistry contract tests
+        working-directory: Thesis_Project
+        run: python -m pytest -o addopts='' tests/test_chemistry.py
