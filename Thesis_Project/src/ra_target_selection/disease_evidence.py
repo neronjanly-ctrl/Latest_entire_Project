@@ -1212,6 +1212,9 @@ def export_human_review_queues(
                     "stage_status": item.get("stage_status"),
                     "primary_reason_code": item.get("primary_reason_code"),
                     "disease_grade": item.get("disease_grade"),
+                    "evidence_ids": sorted(
+                        row["evidence_id"] for row in evidence_by_target.get(item["target_id"], [])
+                    ),
                     "evidence_hash": item.get("evidence_hash"),
                     "audit_sample_seed": seed,
                 }
@@ -1235,6 +1238,7 @@ def apply_human_final_reviews(
     shortlist_target_ids: Iterable[str],
     approved_human_reviewer_ids: Iterable[str],
     config: Mapping[str, Any],
+    exclusion_audit_target_ids: Iterable[str] = (),
 ) -> dict[str, list[dict[str, Any]]]:
     """Apply signed human final decisions; every shortlisted target must have one target-level review."""
     if not isinstance(config, Mapping):
@@ -1263,12 +1267,27 @@ def apply_human_final_reviews(
     shortlist = sorted(set(item.strip() for item in shortlist_values))
     if len(shortlist) != len(shortlist_values):
         raise DiseaseEvidenceContractError("shortlist_target_ids must not contain duplicates")
+    if isinstance(exclusion_audit_target_ids, (str, bytes)):
+        raise DiseaseEvidenceContractError("exclusion_audit_target_ids must be an iterable, not a string")
+    audit_values = list(exclusion_audit_target_ids)
+    if any(not isinstance(item, str) or not item.strip() for item in audit_values):
+        raise DiseaseEvidenceContractError("exclusion_audit_target_ids must contain non-empty strings")
+    audit_targets = sorted(set(item.strip() for item in audit_values))
+    if len(audit_targets) != len(audit_values):
+        raise DiseaseEvidenceContractError("exclusion_audit_target_ids must not contain duplicates")
+    if set(shortlist).intersection(audit_targets):
+        raise DiseaseEvidenceContractError("shortlist and exclusion-audit target IDs must be disjoint")
+    unknown_audit_targets = sorted(set(audit_targets).difference(decision_by_target))
+    if unknown_audit_targets:
+        raise DiseaseEvidenceContractError(
+            f"Exclusion-audit targets have no disease decision: {', '.join(unknown_audit_targets)}"
+        )
 
     expected_hashes: dict[tuple[str, str | None], str] = {}
-    for target_id, rows in evidence_by_target.items():
+    for target_id, provisional in decision_by_target.items():
+        rows = evidence_by_target.get(target_id, [])
         expected_hash = _evidence_hash(rows)
-        provisional = decision_by_target.get(target_id)
-        if provisional is not None and provisional.get("evidence_hash") != expected_hash:
+        if provisional.get("evidence_hash") != expected_hash:
             raise DiseaseEvidenceContractError(
                 f"Provisional decision evidence_hash is stale for {target_id!r}"
             )
@@ -1304,6 +1323,24 @@ def apply_human_final_reviews(
         raise CurationSignatureError(
             f"100% shortlist review is incomplete; missing target-level decisions: {', '.join(missing_reviews)}"
         )
+    missing_audit_reviews = sorted(set(audit_targets).difference(target_reviews))
+    if missing_audit_reviews:
+        raise CurationSignatureError(
+            f"Exclusion-audit review is incomplete; missing target-level decisions: {', '.join(missing_audit_reviews)}"
+        )
+    allowed_review_targets = set(shortlist).union(audit_targets)
+    unexpected_reviews = sorted(set(target_reviews).difference(allowed_review_targets))
+    if unexpected_reviews:
+        raise CurationSignatureError(
+            f"Target-level reviews are outside the shortlist and exclusion-audit sample: {', '.join(unexpected_reviews)}"
+        )
+    unexpected_evidence_reviews = sorted(
+        {row["target_id"] for row in evidence_reviews.values()}.difference(allowed_review_targets)
+    )
+    if unexpected_evidence_reviews:
+        raise CurationSignatureError(
+            f"Evidence-level reviews are outside the shortlist and exclusion-audit sample: {', '.join(unexpected_evidence_reviews)}"
+        )
 
     for evidence_id, review in evidence_reviews.items():
         row = evidence_by_id[evidence_id]
@@ -1320,6 +1357,32 @@ def apply_human_final_reviews(
     final_by_target: dict[str, dict[str, Any]] = {
         target_id: dict(decision) for target_id, decision in decision_by_target.items()
     }
+    for target_id in audit_targets:
+        review = target_reviews[target_id]
+        final = final_by_target[target_id]
+        if review["decision"] == "APPROVE":
+            audit_support_ids = review.get("supporting_evidence_ids", [])
+            available_ids = {row["evidence_id"] for row in evidence_by_target.get(target_id, [])}
+            if not audit_support_ids or not set(audit_support_ids).issubset(available_ids):
+                raise CurationSignatureError(
+                    f"Exclusion-audit approval for {target_id!r} must cite evidence IDs from its evidence ledger"
+                )
+            audit_status = "AUDIT_APPROVED_REQUIRES_REASSESSMENT"
+        elif review["decision"] == "REJECT":
+            audit_support_ids = []
+            audit_status = "EXCLUSION_CONFIRMED"
+        else:
+            audit_support_ids = []
+            audit_status = "AUDIT_PENDING_MORE_EVIDENCE"
+        final["audit_review_id"] = review["decision_id"]
+        final["audit_review_decision"] = review["decision"]
+        final["audit_review_status"] = audit_status
+        final["audit_review_reviewer_id"] = review["reviewer_id"]
+        final["audit_reviewed_at"] = review["reviewed_at"]
+        final["audit_review_reason"] = review["review_reason"]
+        final["audit_reviewed_evidence_hash"] = review["evidence_hash"]
+        final["audit_supporting_evidence_ids"] = sorted(audit_support_ids)
+
     for target_id in shortlist:
         provisional = decision_by_target.get(target_id)
         if provisional is None:

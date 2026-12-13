@@ -421,6 +421,7 @@ def test_review_queue_exports_all_shortlist_and_seeded_max_10_per_exclusion_stra
     assert len(result1["s2_shortlist_100pct_review"]) == 1
     assert len(result1["s2_exclusion_audit_seed20261211"]) == 10
     assert result1["s2_exclusion_audit_seed20261211"] == result2["s2_exclusion_audit_seed20261211"]
+    assert all("evidence_ids" in row for row in result1["s2_exclusion_audit_seed20261211"])
     assert (tmp_path / "review_queues" / "s2_shortlist_100pct_review.jsonl").is_file()
     assert (tmp_path / "review_queues" / "s2_exclusion_audit_seed20261211.jsonl").is_file()
 
@@ -751,3 +752,87 @@ def test_d2_mechanism_scope_normalization_ignores_case_and_punctuation() -> None
 
     assert result["disease_grade"] == "D2"
     assert "D2_SAME_CAUSAL_CLAIM_SCOPE" in result["matched_rules"]
+
+
+def test_exclusion_audit_decisions_are_preserved_without_promoting_targets() -> None:
+    row = evidence("e1", code="EXPRESSION_ONLY")
+    provisional = evaluate([row])
+    audit_review = {
+        "decision_id": "audit-001",
+        "target_id": "UP:P12345",
+        "evidence_id": None,
+        "evidence_hash": compute_evidence_hash([row]),
+        "decision": "REJECT",
+        "reviewer_id": "PI-001",
+        "reviewer_profile": "human",
+        "reviewed_at": "2026-12-13T08:00:00Z",
+        "review_reason": "Confirmed that the reviewed evidence remains indirect and does not meet D1/D2.",
+        "supporting_evidence_ids": [],
+    }
+    audit_review = seal_curation_decision(audit_review)
+
+    result = apply_human_final_reviews(
+        [row], [provisional], [audit_review], shortlist_target_ids=[],
+        exclusion_audit_target_ids=["UP:P12345"],
+        approved_human_reviewer_ids=["PI-001"], config=TEST_CONFIG,
+    )
+    final = result["disease_decisions"][0]
+
+    assert final["stage_status"] == "FAIL"
+    assert final["disease_grade"] == "D3"
+    assert final["audit_review_status"] == "EXCLUSION_CONFIRMED"
+    assert final["audit_review_id"] == "audit-001"
+
+
+def test_exclusion_audit_approval_is_recorded_as_reassessment_not_release() -> None:
+    row = evidence("e1", code="EXPRESSION_ONLY")
+    provisional = evaluate([row])
+    audit_review = {
+        "decision_id": "audit-002",
+        "target_id": "UP:P12345",
+        "evidence_id": None,
+        "evidence_hash": compute_evidence_hash([row]),
+        "decision": "APPROVE",
+        "reviewer_id": "PI-001",
+        "reviewer_profile": "human",
+        "reviewed_at": "2026-12-13T08:00:00Z",
+        "review_reason": "This record should be reassessed for disease relevance.",
+        "supporting_evidence_ids": ["e1"],
+    }
+    audit_review = seal_curation_decision(audit_review)
+
+    result = apply_human_final_reviews(
+        [row], [provisional], [audit_review], shortlist_target_ids=[],
+        exclusion_audit_target_ids=["UP:P12345"],
+        approved_human_reviewer_ids=["PI-001"], config=TEST_CONFIG,
+    )
+    final = result["disease_decisions"][0]
+
+    assert final["stage_status"] == "FAIL"
+    assert final["disease_grade"] == "D3"
+    assert final["audit_review_status"] == "AUDIT_APPROVED_REQUIRES_REASSESSMENT"
+    assert final["final_review_status"] == "NOT_REQUIRED"
+
+
+def test_exclusion_audit_review_requires_explicit_sample_membership() -> None:
+    row = evidence("e1", code="EXPRESSION_ONLY")
+    provisional = evaluate([row])
+    audit_review = {
+        "decision_id": "audit-003",
+        "target_id": "UP:P12345",
+        "evidence_id": None,
+        "evidence_hash": compute_evidence_hash([row]),
+        "decision": "REJECT",
+        "reviewer_id": "PI-001",
+        "reviewer_profile": "human",
+        "reviewed_at": "2026-12-13T08:00:00Z",
+        "review_reason": "Confirmed exclusion.",
+        "supporting_evidence_ids": [],
+    }
+    audit_review = seal_curation_decision(audit_review)
+
+    with pytest.raises(CurationSignatureError, match="outside the shortlist and exclusion-audit sample"):
+        apply_human_final_reviews(
+            [row], [provisional], [audit_review], shortlist_target_ids=[],
+            approved_human_reviewer_ids=["PI-001"], config=TEST_CONFIG,
+        )
