@@ -124,7 +124,11 @@ def test_checkpoint_resume_transitions_pending_running_imported_validated(tmp_pa
         "RUN-001", "ATT-001", response(envelope), provenance(envelope)
     )
     assert imported["logical_status"] == "VALIDATED"
-    assert queue.resume_state("RUN-001")["logical_status"] == "VALIDATED"
+    final_state = queue.resume_state("RUN-001")
+    assert final_state["logical_status"] == "VALIDATED"
+    assert [item["status"] for item in final_state["status_history"]] == [
+        "PENDING", "RUNNING", "IMPORTED", "VALIDATED"
+    ]
 
 
 def test_duplicate_identical_import_is_idempotent_and_does_not_overwrite(tmp_path):
