@@ -182,8 +182,9 @@ class ApiDecisionProvider:
             if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 8192:
                 raise ApiProviderError(f"profiles.{name}.max_tokens must be >= 8192")
         self.profiles = loaded["profiles"]
-        self.secrets_path = Path(secrets_path) if secrets_path is not None else _DEFAULT_SECRETS_PATH
         self.environment = dict(os.environ if environment is None else environment)
+        configured_secret_path = secrets_path or self.environment.get("CKB_SECRETS_FILE")
+        self.secrets_path = Path(configured_secret_path).expanduser() if configured_secret_path else _DEFAULT_SECRETS_PATH
         self.transport = transport or _default_transport
         self.gateway = gateway
         self.timeout_seconds = timeout_seconds
@@ -466,7 +467,7 @@ class ApiDecisionProvider:
             "finished_at": finished_at,
             "handling_time_seconds": round(time.monotonic() - started, 3),
             "usage": usage,
-            "gateway_log_pointer": "B5:retrieval_requests.jsonl" if group_id in {"G2", "G3"} else None,
+            "gateway_log_pointer": "B5:retrieval_requests.jsonl" if gateway_calls_count else None,
             "failure_type": None,
         }
         self._write_envelope(run_id, attempt_id, "response.json", response_envelope)
