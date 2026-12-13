@@ -291,3 +291,20 @@ def test_external_secrets_path_environment_override_is_read_only(tmp_path):
     provider.run_task(task(), formal_matrix=False)
     assert secret_path.read_bytes() == before
     assert calls[0]["headers"]["Authorization"] == "Bearer env-secret"
+
+
+
+def test_gateway_tool_schema_matches_b5_parameter_contract(tmp_path):
+    secret_path = secrets_file(tmp_path / "secrets.env")
+    send, calls = transport_factory([response(success_payload())])
+    provider = ApiDecisionProvider(
+        config(), secrets_path=secret_path, runtime_root=tmp_path / "runtime",
+        environment={"QWEN_MODEL_ID": "qwen-model-test", "QWEN_BASE_URL": "https://api.example.test/v1/chat/completions"},
+        transport=send,
+    )
+
+    provider.run_task(task(), formal_matrix=False)
+    definition = calls[0]["payload"]["tools"][0]["function"]
+    assert definition["name"] == "get_pdb_entry"
+    assert definition["parameters"]["required"] == ["pdb_id"]
+    assert definition["parameters"]["additionalProperties"] is False
