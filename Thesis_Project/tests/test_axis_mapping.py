@@ -44,7 +44,7 @@ def pathway(target="P11111", pathway_id="R-HSA-1001", **extra):
 
 def test_only_frozen_release_verified_axis_pathways_count():
     result = build_axis_coverage([pathway()], [], scope_config())
-    target = result["targets"]["P11111"]
+    target = result["targets"]["UP:P11111"]
     assert target["axis_ids"] == ["A01"]
     assert target["coverage_status"] == "VERIFIED"
     assert target["evidence_by_axis"]["A01"][0]["pathway_id"] == "R-HSA-1001"
@@ -54,21 +54,21 @@ def test_null_reactome_release_blocks_automatic_pathway_coverage():
     config = scope_config()
     config["reactome_release"] = None
     result = build_axis_coverage([pathway()], [], config)
-    assert result["targets"]["P11111"]["axis_ids"] == []
-    assert result["targets"]["P11111"]["coverage_status"] == "PENDING_SOURCE_FREEZE"
+    assert result["targets"]["UP:P11111"]["axis_ids"] == []
+    assert result["targets"]["UP:P11111"]["coverage_status"] == "PENDING_SOURCE_FREEZE"
 
 
 def test_broad_ancestor_pathway_is_never_axis_evidence():
     row = pathway(pathway_id="R-HSA-BROAD", pathway_name="Immune System")
     result = build_axis_coverage([row], [], scope_config())
-    assert result["targets"]["P11111"]["axis_ids"] == []
+    assert result["targets"]["UP:P11111"]["axis_ids"] == []
     assert result["rejected_records"][0]["reason_code"] == "BROAD_ANCESTOR_EXCLUDED"
 
 
 def test_only_three_frozen_relations_are_accepted():
     row = pathway(relation="PPI_NEIGHBOR")
     result = build_axis_coverage([row], [], scope_config())
-    assert result["targets"]["P11111"]["axis_ids"] == []
+    assert result["targets"]["UP:P11111"]["axis_ids"] == []
     assert result["rejected_records"][0]["reason_code"] == "RELATION_OUTSIDE_FROZEN_SCOPE"
 
 
@@ -76,7 +76,7 @@ def test_inferred_and_ortholog_records_do_not_count():
     inferred = pathway(evidence_id="ev-inferred", is_inferred=True)
     ortholog = pathway(evidence_id="ev-ortholog", is_ortholog=True)
     result = build_axis_coverage([inferred, ortholog], [], scope_config())
-    assert result["targets"]["P11111"]["axis_ids"] == []
+    assert result["targets"]["UP:P11111"]["axis_ids"] == []
     assert {row["reason_code"] for row in result["rejected_records"]} == {
         "INFERRED_EVIDENCE_NOT_COUNTED", "ORTHOLOG_EVIDENCE_NOT_COUNTED"
     }
@@ -89,7 +89,7 @@ def test_unreviewed_manual_literature_mapping_cannot_count():
         "review_decision": None,
     }
     result = build_axis_coverage([], [manual], scope_config(), approved_human_reviewer_ids=["PI-001"])
-    assert "A06" not in result["targets"]["P11111"]["axis_ids"]
+    assert "A06" not in result["targets"]["UP:P11111"]["axis_ids"]
     assert result["rejected_records"][0]["reason_code"] == "MANUAL_MAPPING_NOT_HUMAN_SIGNED"
 
 
@@ -111,8 +111,8 @@ def test_signed_manual_a06_mapping_counts_only_after_allowlisted_human_review():
         "review_decision": decision,
     }
     result = build_axis_coverage([], [manual], scope_config(), approved_human_reviewer_ids=["PI-001"])
-    assert result["targets"]["P11111"]["axis_ids"] == ["A06"]
-    assert result["targets"]["P11111"]["coverage_status"] == "VERIFIED"
+    assert result["targets"]["UP:P11111"]["axis_ids"] == ["A06"]
+    assert result["targets"]["UP:P11111"]["coverage_status"] == "VERIFIED"
 
 
 def test_manual_mapping_rejects_ai_signature_and_hash_mismatch():
@@ -128,7 +128,7 @@ def test_manual_mapping_rejects_ai_signature_and_hash_mismatch():
         "review_decision": decision,
     }
     result = build_axis_coverage([], [manual], scope_config(), approved_human_reviewer_ids=["PI-001"])
-    assert result["targets"]["P11111"]["axis_ids"] == []
+    assert result["targets"]["UP:P11111"]["axis_ids"] == []
     assert result["rejected_records"][0]["reason_code"] == "MANUAL_MAPPING_SIGNATURE_INVALID"
 
 
