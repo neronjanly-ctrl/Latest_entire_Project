@@ -61,6 +61,12 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _utc_now() -> str:
+    from datetime import datetime, timezone
+
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 def _safe_id(value: Any, label: str, pattern: re.Pattern[str]) -> str:
     if not isinstance(value, str) or not pattern.fullmatch(value):
         raise QueueContractError(f"{label} must be a safe path-segment identifier")
@@ -249,6 +255,7 @@ class LocalAgentDecisionProvider:
             state = {
                 "run_id": run_id,
                 "logical_status": "PENDING",
+                "status_history": [{"status": "PENDING", "recorded_at": _utc_now()}],
                 "attempts": [],
                 "scientific_correctness": "NOT_EVALUATED",
                 "runtime_validation_status": "NOT_RUN",
@@ -267,6 +274,10 @@ class LocalAgentDecisionProvider:
             else:
                 current.update(dict(attempt_record))
             state["attempts"] = sorted(attempts, key=lambda item: item["attempt_id"])
+        history = list(state.get("status_history", []))
+        if not history or history[-1].get("status") != logical_status:
+            history.append({"status": logical_status, "recorded_at": _utc_now()})
+        state["status_history"] = history
         state["logical_status"] = logical_status
         state["runtime_validation_status"] = runtime_validation_status
         state["scientific_correctness"] = "NOT_EVALUATED"
@@ -289,6 +300,7 @@ class LocalAgentDecisionProvider:
         state = {
             "run_id": task["run_id"],
             "logical_status": "PENDING",
+            "status_history": [{"status": "PENDING", "recorded_at": _utc_now()}],
             "attempts": [],
             "scientific_correctness": "NOT_EVALUATED",
             "runtime_validation_status": "NOT_RUN",
