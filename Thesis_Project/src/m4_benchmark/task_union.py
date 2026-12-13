@@ -82,7 +82,7 @@ def _complexity_tags(record: Mapping[str, Any]) -> list[str]:
         for category, fields in _COMPLEXITY_FIELDS.items()
         if category != "STANDARD_HOLO" and _truthy_metadata(record, fields)
     ]
-    if record.get("is_standard_holo") is True and not tags:
+    if record.get("is_standard_holo") is True:
         tags.append("STANDARD_HOLO")
     return sorted(tags)
 
@@ -236,6 +236,7 @@ def build_m4_task_union(
     holdout_keys = {item.strip() for item in holdout_case_ids if isinstance(item, str) and item.strip()}
     case_to_task: dict[str, tuple[str, str]] = {}
     metadata_by_task: dict[tuple[str, str], dict[str, Any]] = {}
+    audit_presence_by_task: dict[tuple[str, str], bool] = defaultdict(bool)
     for source, rows in (("P64", p64_rows), ("P20", p20_rows)):
         for row in rows:
             key = _normalize_task_key(row, source)
@@ -252,13 +253,15 @@ def build_m4_task_union(
                 case_to_task[source_case_id] = key
                 source_case_ids[key].add(source_case_id)
             current = metadata_by_task.setdefault(key, {})
+            current.setdefault("_source_batches", set()).add(source)
             for field, value in row.items():
                 if field.startswith(_AUDIT_PREFIX):
+                    audit_presence_by_task[key] = True
+                    continue
+                if field == "source_batches" or field == "source_case_id":
                     continue
                 if field not in current or current[field] in (None, "", False):
                     current[field] = value
-            current.setdefault("source_batches", set())
-            current["source_batches"].add(source)
 
     variant_by_task = _merge_variants(p64_variants, "P64")
     p20_variant_by_task = _merge_variants(p20_variants, "P20")
@@ -308,7 +311,7 @@ def build_m4_task_union(
             "target_uniprot": target,
             "pdb_id": pdb_id,
             "target_label": metadata.get("target_label", ""),
-            "task_sources": sorted(metadata.get("source_batches", set())),
+            "task_sources": sorted(metadata.get("_source_batches", set())),
             "source_case_ids": source_ids,
             "cluster_id": "",
             "complexity_pre_tags": _complexity_tags(metadata),
@@ -319,7 +322,7 @@ def build_m4_task_union(
             "primary_selection_reason": selection_reason,
             "input_availability": "AVAILABLE" if chosen else "MISSING_INPUT",
             "historical_audit_summary": {
-                "has_historical_status": any(key_name.startswith(_AUDIT_PREFIX) for key_name in metadata),
+                "has_historical_status": audit_presence_by_task.get(key, False),
                 "audit_fields_retained_outside_model_view": True,
             },
         })
