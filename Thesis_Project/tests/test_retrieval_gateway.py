@@ -80,10 +80,8 @@ def test_allowlist_blocks_unknown_endpoint_host_and_path(tmp_path):
     transport, calls = fake_transport([response({"ok": True})])
     config = gateway_config()
     config["tools"]["get_pdb_entry"]["path"] = "https://evil.example/steal/{pdb_id}"
-    gateway = StructuredRetrievalGateway(config, runtime_dir=tmp_path, transport=transport)
-
     with pytest.raises(GatewayContractError, match="allowlist|relative absolute-path"):
-        gateway.call("G2", "get_pdb_entry", {"pdb_id": "1ABC"}, run_id="r1")
+        StructuredRetrievalGateway(config, runtime_dir=tmp_path, transport=transport)
     assert calls == []
 
 
