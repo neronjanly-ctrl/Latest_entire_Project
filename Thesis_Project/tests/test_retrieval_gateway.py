@@ -36,7 +36,7 @@ def gateway_config() -> dict:
             "get_ligand_instance": {"endpoint": "rcsb", "path": "/rest/v1/core/nonpolymer_entity_instance/{pdb_id}/{asym_id}", "params": ["pdb_id", "asym_id"], "sort_key": None, "items_path": None},
             "get_chain_mapping": {"endpoint": "pdbe", "path": "/pdbe/api/mappings/uniprot/{pdb_id}", "params": ["pdb_id"], "sort_key": None, "items_path": None},
             "get_uniprot_record": {"endpoint": "uniprot", "path": "/uniprotkb/{accession}.json", "params": ["accession"], "sort_key": None, "items_path": None},
-            "search_literature": {"endpoint": "europe_pmc", "path": "/europepmc/webservices/rest/search", "params": ["query"], "sort_key": "sort_date_pmid", "items_path": "resultList.result"},
+            "search_literature": {"endpoint": "europe_pmc", "path": "/europepmc/webservices/rest/search", "params": ["query"], "sort_key": "publication_date_pmid", "items_path": "resultList.result"},
         },
         "environments": {
             "qwen": {"group_ids": ["G2", "G3"], "native_web_search_enabled": False},
