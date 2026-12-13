@@ -122,6 +122,7 @@ class _Structure:
 @dataclass(frozen=True)
 class _PreparedRecord:
     output_index: int
+    activity_id: str
     target_id: str
     parent_chembl_id: str
     molecule_chembl_id: str
@@ -262,6 +263,8 @@ def _chemistry_config(config: Mapping[str, Any]) -> Mapping[str, Any]:
     diagnostic_types = section["diagnostic_only_assay_types"]
     if not isinstance(diagnostic_types, (list, tuple)) or "F" not in diagnostic_types:
         raise ChemistryContractError("diagnostic_only_assay_types must include F")
+    if section["bindingdb_enabled"] is not False:
+        raise ChemistryContractError("A4 chemistry input is frozen to ChEMBL; BindingDB must remain disabled")
 
     thresholds = tuple(section["sensitivity_min_counts"])
     if thresholds != (10, 15, 20):
@@ -573,6 +576,7 @@ def _condition_key(value: Any) -> str:
 
 def _new_activity_output(row: Mapping[str, Any]) -> dict[str, Any]:
     output = _json_safe(row)
+    output.pop("_chemistry_parent_smiles", None)
     for field in _DERIVED_ACTIVITY_FIELDS:
         output[field] = [] if field == "reason_codes" else None
     output["processing_status"] = "EXCLUDED"
@@ -685,8 +689,11 @@ def _prepare_record(
 
     for reason in structure.compatibility_reasons:
         _add_reason(output, reason)
+    if structure.compatibility_reasons:
+        output["processing_status"] = "EXCLUDED_CHEMISTRY_COMPATIBILITY"
     if binding_scope in {"KNOWN_DIFFERENT_SITE", "INCOMPATIBLE_ENTITY"}:
         _add_reason(output, "ENTITY_SITE_INCOMPATIBLE")
+        output["processing_status"] = "EXCLUDED_BINDING_SCOPE"
 
     if inactive_audit:
         _add_reason(output, "INACTIVE_AUDIT_ONLY")
@@ -702,6 +709,7 @@ def _prepare_record(
     output["fp2_status"] = "NOT_ATTEMPTED"
     prepared = _PreparedRecord(
         output_index=output_index,
+        activity_id=row["activity_id"],
         target_id=row["target_id"],
         parent_chembl_id=row["parent_chembl_id"],
         molecule_chembl_id=row["molecule_chembl_id"],
@@ -736,6 +744,7 @@ def _measurement_dedup_key(
             round(prepared.value_nM, 12),
             prepared.relation,
             prepared.document_id,
+            prepared.annotation,
         )
     return (
         "record",
@@ -747,6 +756,7 @@ def _measurement_dedup_key(
         round(prepared.value_nM, 12),
         prepared.relation,
         prepared.molecule_chembl_id,
+        prepared.annotation,
     )
 
 
@@ -794,9 +804,7 @@ def _assay_endpoint_summaries(
                 "n_measurements": len(group_rows),
                 "median_pactivity": median_p_activity,
                 "endpoint_state": group_state,
-                "activity_ids": sorted(
-                    {str(row.output_index) for row in group_rows}
-                ),
+                "activity_ids": sorted({row.activity_id for row in group_rows}),
             }
         )
     endpoint_medians = {
@@ -861,6 +869,8 @@ def _parent_compound(
         row.binding_scope in {"KNOWN_DIFFERENT_SITE", "INCOMPATIBLE_ENTITY"} for row in rows
     ):
         all_reason_codes.add("ENTITY_SITE_INCOMPATIBLE")
+    elif compatible_rows:
+        all_reason_codes.discard("ENTITY_SITE_INCOMPATIBLE")
     all_reason_codes.update(structure_reasons)
 
     endpoint_rows: dict[str, list[_PreparedRecord]] = defaultdict(list)
@@ -1060,6 +1070,7 @@ def process_chemistry_records(
         prepared_with_dedup.append(
             _PreparedRecord(
                 output_index=row.output_index,
+                activity_id=row.activity_id,
                 target_id=row.target_id,
                 parent_chembl_id=row.parent_chembl_id,
                 molecule_chembl_id=row.molecule_chembl_id,
@@ -1245,10 +1256,16 @@ def _write_jsonl(path: Path, rows: Iterable[Mapping[str, Any]]) -> None:
     _atomic_write_text(path, "\n".join(lines) + ("\n" if lines else ""))
 
 
-def _write_tsv(path: Path, rows: Iterable[Mapping[str, Any]]) -> None:
+def _write_tsv(
+    path: Path,
+    rows: Iterable[Mapping[str, Any]],
+    *,
+    required_fields: Iterable[str] = (),
+) -> None:
     materialized = list(rows)
-    fieldnames = sorted({str(key) for row in materialized for key in row})
-    buffer = []
+    fieldnames = sorted(
+        set(required_fields).union(str(key) for row in materialized for key in row)
+    )
     from io import StringIO
 
     stream = StringIO(newline="")
@@ -1284,19 +1301,64 @@ def write_chemistry_outputs(
     resolved_output.mkdir(parents=True, exist_ok=True)
 
     outputs: dict[str, Path] = {}
+    review_queue = [
+        row
+        for row in result.activity_records
+        if {"IDENTITY_AMBIGUOUS", "DATA_VALIDITY_REVIEW_REQUIRED"}.intersection(
+            row.get("reason_codes", [])
+        )
+    ]
     tabular_artifacts = {
-        "reference_compounds.tsv": result.reference_compounds,
-        "inactive_audit_records.tsv": result.inactive_audit_records,
-        "chemistry_summary.tsv": result.chemistry_summary,
-        "chemistry_sensitivity.tsv": result.chemistry_sensitivity,
+        "reference_compounds.tsv": (
+            result.reference_compounds,
+            (
+                "target_id", "parent_chembl_id", "parent_inchikey",
+                "canonical_isomeric_smiles", "bemis_murcko_scaffold",
+                "molecular_weight_da", "binding_scope", "endpoint_states",
+                "endpoint_pactivity_medians", "reason_codes", "compound_status",
+                "fp2_status", "fp2_hash",
+            ),
+        ),
+        "inactive_audit_records.tsv": (
+            result.inactive_audit_records,
+            ("activity_id", "target_id", "parent_chembl_id", "standard_type",
+             "standard_relation", "standard_value", "standard_units", "reason_codes"),
+        ),
+        "chemistry_summary.tsv": (
+            result.chemistry_summary,
+            (
+                "target_id", "n_activity_records", "n_filtered_assays",
+                "n_parent_molecules", "n_active_unique", "n_active_unique_fp_ready",
+                "active_scaffold_count", "max_scaffold_fraction",
+                "n_f_assay_diagnostic", "n_cross_endpoint_shift",
+                "n_mw_1000_to_1500", "stage_status", "primary_reason_code",
+            ),
+        ),
+        "chemistry_sensitivity.tsv": (
+            result.chemistry_sensitivity,
+            (
+                "target_id", "n_active_unique_fp_ready",
+                "n_ki_kd_active_unique_fp_ready", "passes_10", "passes_15",
+                "passes_20", "ki_kd_passes_10", "ki_kd_passes_15",
+                "ki_kd_passes_20",
+            ),
+        ),
+        "chemistry_review_queue.tsv": (
+            review_queue,
+            (
+                "activity_id", "target_id", "parent_chembl_id",
+                "molecule_chembl_id", "reason_codes", "processing_status",
+                "standard_value", "standard_units", "parent_smiles",
+            ),
+        ),
     }
     activity_path = resolved_output / "activity_records.jsonl"
     _write_jsonl(activity_path, result.activity_records)
     outputs[activity_path.name] = activity_path
 
-    for filename, rows in tabular_artifacts.items():
+    for filename, (rows, required_fields) in tabular_artifacts.items():
         path = resolved_output / filename
-        _write_tsv(path, rows)
+        _write_tsv(path, rows, required_fields=required_fields)
         outputs[filename] = path
 
     used_csv_paths: set[Path] = set()

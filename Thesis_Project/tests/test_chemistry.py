@@ -211,11 +211,11 @@ def test_t07_one_unresolved_same_endpoint_conflict_reduces_fifteen_to_fourteen()
 
 def test_t08_activity_threshold_and_exact_unit_boundaries_are_preserved() -> None:
     rows = [
-        make_row(activity_id="ACT-1", parent=1, value=10, unit="uM"),
-        make_row(activity_id="ACT-2", parent=2, value=10000, unit="nM"),
-        make_row(activity_id="ACT-3", parent=3, value=10000, unit="pM"),
-        make_row(activity_id="ACT-4", parent=4, value=10000.01, unit="nM"),
-        make_row(activity_id="ACT-5", parent=5, value=1, unit="ug/mL"),
+        make_row(activity_id="ACT-1", parent=1, smiles="CCO", value=10, unit="uM"),
+        make_row(activity_id="ACT-2", parent=2, smiles="CCC", value=10000, unit="nM"),
+        make_row(activity_id="ACT-3", parent=3, smiles="CCCC", value=10000, unit="pM"),
+        make_row(activity_id="ACT-4", parent=4, smiles="CCCCC", value=10000.01, unit="nM"),
+        make_row(activity_id="ACT-5", parent=5, smiles="CCN", value=1, unit="ug/mL"),
     ]
     result = run(rows)
     values = {row["activity_id"]: row["value_nM"] for row in result.activity_records}
@@ -254,7 +254,7 @@ def test_t10_complex_associations_are_not_duplicated_across_subunits() -> None:
 
 def test_t11_fp2_failure_does_not_count_toward_the_fifteen_compound_gate() -> None:
     rows = [
-        make_row(activity_id=f"ACT-{index}", parent=index, smiles="CCO" if index == 1 else f"C{index + 2}")
+        make_row(activity_id=f"ACT-{index}", parent=index, smiles="CCO" if index == 1 else "C" * (index + 2))
         for index in range(1, 16)
     ]
 
@@ -366,8 +366,9 @@ def test_binding_scope_excludes_known_different_site_and_incompatible_entity() -
     ]
     result = run(rows)
     assert summary_for(result)["n_active_unique_fp_ready"] == 1
-    assert "ENTITY_SITE_INCOMPATIBLE" in result.activity_records[1]["reason_codes"]
-    assert "ENTITY_SITE_INCOMPATIBLE" in result.activity_records[2]["reason_codes"]
+    by_activity_id = {row["activity_id"]: row for row in result.activity_records}
+    assert "ENTITY_SITE_INCOMPATIBLE" in by_activity_id["ACT-DIFF"]["reason_codes"]
+    assert "ENTITY_SITE_INCOMPATIBLE" in by_activity_id["ACT-ENTITY"]["reason_codes"]
 
 
 def test_duplicate_citation_rows_are_retained_in_audit_but_not_double_aggregated() -> None:
@@ -383,8 +384,8 @@ def test_duplicate_citation_rows_are_retained_in_audit_but_not_double_aggregated
 
 def test_ki_kd_only_sensitivity_is_reported_separately_from_ic50_coverage() -> None:
     rows = [
-        make_row(activity_id="ACT-KI", parent=1, endpoint="Ki", value=50),
-        make_row(activity_id="ACT-IC50", parent=2, endpoint="IC50", value=50),
+        make_row(activity_id="ACT-KI", parent=1, smiles="CCO", endpoint="Ki", value=50),
+        make_row(activity_id="ACT-IC50", parent=2, smiles="CCC", endpoint="IC50", value=50),
     ]
     result = run(rows)
     sensitivity = result.chemistry_sensitivity[0]
@@ -410,7 +411,8 @@ def test_output_writer_emits_the_frozen_artifact_set_and_wf45_csv_contract(tmp_p
     assert (output_dir / "inactive_audit_records.tsv").is_file()
     assert (output_dir / "chemistry_summary.tsv").is_file()
     assert (output_dir / "chemistry_sensitivity.tsv").is_file()
-    provisioned = output_dir / "TEST_Homo_sapiens_ProvisionedCompounds.csv"
+    assert (output_dir / "chemistry_review_queue.tsv").is_file()
+    provisioned = output_dir / "TEST_Homo_sapiens_ProvisionedCompounds.csv
     with provisioned.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         assert reader.fieldnames == ["ID", "Smiles", "IsActive"]
@@ -419,6 +421,32 @@ def test_output_writer_emits_the_frozen_artifact_set_and_wf45_csv_contract(tmp_p
     assert rows[0]["ID"].startswith("CHEMBL")
     assert rows[0]["IsActive"] == "1"
     assert set(paths) >= {"activity_records.jsonl", "reference_compounds.tsv", "chemistry_summary.tsv"}
+
+
+def test_c06_validity_anomaly_and_ambiguous_mixture_enter_human_review_queue(tmp_path: Path) -> None:
+    rows = [
+        make_row(
+            activity_id="ACT-C06",
+            parent=1,
+            smiles="CCO",
+            data_validity_comment="suspected measurement error",
+        ),
+        make_row(
+            activity_id="ACT-MIXTURE",
+            parent=2,
+            smiles="CCO.CCN",
+        ),
+    ]
+    result = run(rows)
+    by_activity_id = {row["activity_id"]: row for row in result.activity_records}
+    assert "DATA_VALIDITY_REVIEW_REQUIRED" in by_activity_id["ACT-C06"]["reason_codes"]
+    assert "IDENTITY_AMBIGUOUS" in by_activity_id["ACT-MIXTURE"]["reason_codes"]
+
+    output_dir = tmp_path / "runtime" / "chemistry-review"
+    write_chemistry_outputs(result, output_dir, repo_root=tmp_path / "repo")
+    with (output_dir / "chemistry_review_queue.tsv").open(encoding="utf-8", newline="") as handle:
+        review_rows = list(csv.DictReader(handle, delimiter="\t"))
+    assert {row["activity_id"] for row in review_rows} == {"ACT-C06", "ACT-MIXTURE"}
 
 
 def test_output_writer_refuses_to_write_inside_the_source_repository(tmp_path: Path) -> None:
