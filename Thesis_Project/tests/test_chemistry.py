@@ -186,7 +186,7 @@ def test_t06_sixteen_activity_rows_collapse_to_twelve_unique_parent_molecules() 
 
 def test_t07_one_unresolved_same_endpoint_conflict_reduces_fifteen_to_fourteen() -> None:
     rows = [
-        make_row(activity_id=f"ACT-{index}", parent=index, smiles=f"C{index + 2}", value=100)
+        make_row(activity_id=f"ACT-{index}", parent=index, smiles="C" * (index + 2), value=100)
         for index in range(1, 16)
     ]
     rows.append(
@@ -340,13 +340,13 @@ def test_explicit_high_threshold_inactive_records_are_audit_only() -> None:
 
 
 def test_c09_rejects_inorganic_heavy_metal_peptide_and_overweight_structures() -> None:
-    peptide = "NCC(=O)" + "NCC(=O)" * 10 + "O"
+    peptide = "NCC(=O)" + "NCC(=O)" * 11 + "O"
     rows = [
         make_row(activity_id="ACT-NA", parent=1, smiles="Cl[Na]"),
-        make_row(activity_id="ACT-PT", parent=2, smiles="[PtCl4-2]"),
+        make_row(activity_id="ACT-PT", parent=2, smiles="[Pt+2](Cl)(Cl)(Cl)Cl"),
         make_row(activity_id="ACT-PEPTIDE", parent=3, smiles=peptide),
-        make_row(activity_id="ACT-OVER", parent=4, smiles="C110"),
-        make_row(activity_id="ACT-1000-1500", parent=5, smiles="C85"),
+        make_row(activity_id="ACT-OVER", parent=4, smiles="C" * 110),
+        make_row(activity_id="ACT-1000-1500", parent=5, smiles="C" * 85),
     ]
     result = run(rows)
     by_id = {row["activity_id"]: row for row in result.activity_records}
