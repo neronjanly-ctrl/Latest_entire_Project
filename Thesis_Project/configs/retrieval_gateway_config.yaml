@@ -1,0 +1,77 @@
+protocol_version: B5-1.0
+
+runtime:
+  max_logical_requests_per_task: 8
+  max_items_per_query: 10
+  timeout_seconds: 15
+  max_network_retries: 1
+  user_agent: RA-KDP-StructuredRetrievalGateway/1.0
+
+storage:
+  request_log_filename: retrieval_requests.jsonl
+  cache_directory: raw_cache
+
+endpoints:
+  rcsb:
+    base_url: https://data.rcsb.org
+    allowed_paths:
+      - /rest/v1/core/
+  pdbe:
+    base_url: https://www.ebi.ac.uk
+    allowed_paths:
+      - /pdbe/api/
+  uniprot:
+    base_url: https://rest.uniprot.org
+    allowed_paths:
+      - /uniprotkb/
+  europe_pmc:
+    base_url: https://www.ebi.ac.uk
+    allowed_paths:
+      - /europepmc/webservices/rest/
+
+tools:
+  get_pdb_entry:
+    endpoint: rcsb
+    path: /rest/v1/core/entry/{pdb_id}
+    params: [pdb_id]
+  get_pdb_assembly:
+    endpoint: rcsb
+    path: /rest/v1/core/assembly/{pdb_id}/{assembly_id}
+    params: [pdb_id, assembly_id]
+  get_ligand_instance:
+    endpoint: rcsb
+    path: /rest/v1/core/nonpolymer_entity_instance/{pdb_id}/{asym_id}
+    params: [pdb_id, asym_id]
+  get_chain_mapping:
+    endpoint: pdbe
+    path: /pdbe/api/mappings/uniprot/{pdb_id}
+    params: [pdb_id]
+  get_uniprot_record:
+    endpoint: uniprot
+    path: /uniprotkb/{accession}.json
+    params: [accession]
+  search_literature:
+    endpoint: europe_pmc
+    path: /europepmc/webservices/rest/search
+    params: [query]
+    sort_key: publication_date_pmid
+    items_path: resultList.result
+
+environments:
+  qwen:
+    group_ids: [G2, G3]
+    native_web_search_enabled: false
+  deepseek:
+    group_ids: [G2, G3]
+    native_web_search_enabled: false
+  glm:
+    group_ids: [G2, G3]
+    native_web_search_enabled: false
+  gpt:
+    group_ids: [G2, G3]
+    native_web_search_enabled: false
+  gemini:
+    group_ids: [G2, G3]
+    native_web_search_enabled: false
+
+forbidden_groups: [G4]
