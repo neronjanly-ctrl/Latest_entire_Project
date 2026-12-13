@@ -10,7 +10,7 @@ from ra_target_selection.structure_candidates import (
     rank_structure_candidates,
     should_expand_review_scope,
 )
-from ra_target_selection.structure_quality import (
+from ra_target_selection.curation import seal_curation_decision\nfrom ra_target_selection.structure_quality import (
     assess_structure_quality,
     build_structure_plan_fragment,
     compare_candidate_diversity,
@@ -67,7 +67,7 @@ def candidate(**overrides):
         "ligand_smiles": "CCO",
         "key_atoms_complete": True,
         "site_evidence_verified": True,
-        "m4_decision_hash": digest("m4-decision"),
+        "m4_decision_hash": digest("m4-decision"),\n        "review_evidence_hash": digest("review-evidence"),
     }
     row.update(overrides)
     return row
@@ -226,7 +226,7 @@ def test_queue_backfills_failed_and_duplicate_candidates_then_marks_tail_policy(
                  "ligand_sha256_valid":True,"decision_valid":True,"evidence_valid":True,"mode_b_overall_valid":True}),
         candidate(pdb_id="8AAB", pocket_residue_ids=["A:1","A:2","A:3"]),
         candidate(pdb_id="8AAC", m4={"status":"FAILED"}),
-        candidate(pdb_id="8AAD"),
+        candidate(pdb_id="8AAD", site_type="ALLOSTERIC"),
         candidate(pdb_id="8AAE"),
     ]
     fragment = build_structure_plan_fragment(
