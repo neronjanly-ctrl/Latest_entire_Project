@@ -304,8 +304,8 @@ def build_capacity_report(
         raise CapacityPilotContractError("Capacity report requires a dry-run plan")
     if isinstance(soft_cap_tokens, bool) or not isinstance(soft_cap_tokens, int) or soft_cap_tokens <= 0:
         raise CapacityPilotContractError("soft_cap_tokens must be a positive integer")
-    if not 0 <= safety_buffer_fraction < 1:
-        raise CapacityPilotContractError("safety_buffer_fraction must be in [0,1)")
+    if not 0.20 <= safety_buffer_fraction < 1:
+        raise CapacityPilotContractError("safety_buffer_fraction must be at least the frozen 20% safety buffer")
     if as_of_date is None:
         as_of = date.today()
     elif isinstance(as_of_date, str):
