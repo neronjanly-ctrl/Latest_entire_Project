@@ -184,7 +184,10 @@ class ApiDecisionProvider:
         self.profiles = loaded["profiles"]
         self.environment = dict(os.environ if environment is None else environment)
         configured_secret_path = secrets_path or self.environment.get("CKB_SECRETS_FILE")
-        self.secrets_path = Path(configured_secret_path).expanduser() if configured_secret_path else _DEFAULT_SECRETS_PATH
+        self.secrets_path = (
+            Path(configured_secret_path).expanduser().resolve()
+            if configured_secret_path else _DEFAULT_SECRETS_PATH.resolve()
+        )
         self.transport = transport or _default_transport
         self.gateway = gateway
         self.timeout_seconds = timeout_seconds
@@ -210,13 +213,28 @@ class ApiDecisionProvider:
         return path
 
     def _tool_definitions(self, allowed_tools: list[str]) -> list[dict[str, Any]]:
+        parameter_names = {
+            "get_pdb_entry": ["pdb_id"],
+            "get_pdb_assembly": ["pdb_id", "assembly_id"],
+            "get_ligand_instance": ["pdb_id", "asym_id"],
+            "get_chain_mapping": ["pdb_id"],
+            "get_uniprot_record": ["accession"],
+            "search_literature": ["query"],
+        }
         return [
             {
                 "type": "function",
                 "function": {
                     "name": name,
                     "description": f"Read-only RA-KDP Structured Retrieval Gateway tool: {name}",
-                    "parameters": {"type": "object", "additionalProperties": True},
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            key: {"type": "string"} for key in parameter_names[name]
+                        },
+                        "required": parameter_names[name],
+                        "additionalProperties": False,
+                    },
                 },
             }
             for name in allowed_tools
@@ -430,9 +448,23 @@ class ApiDecisionProvider:
                     raise ApiProviderError(f"Invalid JSON arguments for gateway tool {tool_name!r}") from exc
                 if not isinstance(arguments, dict):
                     raise ApiProviderError("Gateway tool arguments must be an object")
-                tool_result = self.gateway.call(
-                    group_id, tool_name, arguments, run_id=run_id
-                )
+                try:
+                    tool_result = self.gateway.call(
+                        group_id, tool_name, arguments, run_id=run_id
+                    )
+                except Exception as exc:
+                    self._append_ledger({
+                        "event": "GATEWAY_TOOL_ERROR",
+                        "run_id": run_id,
+                        "attempt_id": attempt_id,
+                        "request_id": request_id,
+                        "provider_profile": profile_name,
+                        "tool_name": tool_name,
+                        "timestamp": _utc_now(),
+                        "error_type": type(exc).__name__,
+                        "error_message": str(exc),
+                    })
+                    raise ApiProviderError(f"B5 gateway tool {tool_name!r} failed") from exc
                 messages.append({
                     "role": "tool",
                     "tool_call_id": call.get("id", ""),
