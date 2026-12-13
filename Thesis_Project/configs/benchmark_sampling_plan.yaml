@@ -6,6 +6,7 @@ max_formal_n: 120
 dev_pilot_n: 8
 dev_pilot_allowed_n: [8, 9, 10]
 plan_b_joint_subset_range: [24, 40]
+plan_b_joint_subset_n: 32
 mechanism_ablation:
   n_a: 10
   n_r: 8
@@ -52,3 +53,8 @@ plan_a:
   total_logical_calls_formula: "15*N + 5*n_a + 10*n_r"
   agent_calls_formula: "6*N + 2*n_a + 4*n_r"
   api_calls_formula: "9*N + 3*n_a + 6*n_r"
+plan_b:
+  total_logical_calls_formula: "9*N + 6*M + 5*n_a + 10*n_r"
+  agent_calls_formula: "6*M + 2*n_a + 4*n_r"
+  api_calls_formula: "9*N + 3*n_a + 6*n_r"
+
