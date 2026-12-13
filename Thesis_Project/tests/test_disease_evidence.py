@@ -727,3 +727,27 @@ def test_final_review_rechecks_approved_evidence_against_frozen_disease_scope() 
             [row], [provisional], [review], shortlist_target_ids=["UP:P12345"],
             approved_human_reviewer_ids=["PI-001"], config=TEST_CONFIG,
         )
+
+
+def test_d2_requires_two_clusters_supporting_the_same_ra_mechanism_scope() -> None:
+    rows = [
+        evidence("e1", code="RA_MODEL_PERTURBATION", pmid="111111", cluster="study-a"),
+        evidence("e2", code="RA_MECHANISM", pmid="222222", cluster="study-b"),
+    ]
+    rows[1]["causal_claim_scope"] = "a distinct and unrelated RA mechanism"
+    result = evaluate(rows)
+
+    assert result["disease_grade"] == "D3"
+    assert result["stage_status"] == "FAIL"
+
+
+def test_d2_mechanism_scope_normalization_ignores_case_and_punctuation() -> None:
+    rows = [
+        evidence("e1", code="RA_MODEL_PERTURBATION", pmid="111111", cluster="study-a"),
+        evidence("e2", code="RA_MECHANISM", pmid="222222", cluster="study-b"),
+    ]
+    rows[1]["causal_claim_scope"] = "MECHANISTIC ASSOCIATION IN THE STATED MODEL!"
+    result = evaluate(rows)
+
+    assert result["disease_grade"] == "D2"
+    assert "D2_SAME_CAUSAL_CLAIM_SCOPE" in result["matched_rules"]

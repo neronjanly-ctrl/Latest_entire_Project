@@ -458,6 +458,16 @@ def _is_d2_functional_perturbation(record: Mapping[str, Any]) -> bool:
     )
 
 
+def _mechanism_scope_key(record: Mapping[str, Any]) -> str | None:
+    raw_scope = record.get("causal_claim_scope")
+    if not isinstance(raw_scope, str) or not raw_scope.strip():
+        return None
+    normalized_scope = " ".join(re.findall(r"[a-z0-9]+", raw_scope.casefold()))
+    if not normalized_scope:
+        return None
+    return f"{record['disease_id']}::{normalized_scope}"
+
+
 def _record_is_support_eligible(record: Mapping[str, Any]) -> bool:
     if _record_is_retracted(record) or record.get("review_status") == "HUMAN_REJECTED":
         return False
@@ -688,15 +698,28 @@ def evaluate_provisional_disease_evidence(
         if any(row["evidence_code"] in D1_EVIDENCE_CODES for row in group_rows)
     }
 
-    d2_clusters = {
-        cluster_key
-        for cluster_key, group_rows in support_by_cluster.items()
-        if any(row["evidence_code"] in D2_EVIDENCE_CODES for row in group_rows)
-    }
-    has_model_perturbation = any(
-        _is_d2_functional_perturbation(row)
-        for group_rows in support_by_cluster.values()
-        for row in group_rows
+    d2_clusters_by_scope: dict[str, set[str]] = defaultdict(set)
+    d2_rows_by_scope: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    d2_functional_scopes: set[str] = set()
+    for cluster_key, group_rows in support_by_cluster.items():
+        for row in group_rows:
+            if row["evidence_code"] not in D2_EVIDENCE_CODES:
+                continue
+            mechanism_scope = _mechanism_scope_key(row)
+            if mechanism_scope is None:
+                continue
+            d2_clusters_by_scope[mechanism_scope].add(cluster_key)
+            d2_rows_by_scope[mechanism_scope].append(row)
+            if _is_d2_functional_perturbation(row):
+                d2_functional_scopes.add(mechanism_scope)
+
+    qualifying_d2_scopes = sorted(
+        (
+            scope
+            for scope, cluster_keys in d2_clusters_by_scope.items()
+            if len(cluster_keys) >= min_d2 and scope in d2_functional_scopes
+        ),
+        key=lambda scope: (-len(d2_clusters_by_scope[scope]), scope),
     )
 
     if d1_rows:
@@ -706,19 +729,22 @@ def evaluate_provisional_disease_evidence(
         matched_rules = sorted(
             {f"D1_{row['evidence_code']}" for row in d1_rows}
         )
-    elif len(d2_clusters) >= min_d2 and has_model_perturbation:
+    elif qualifying_d2_scopes:
+        selected_scope = qualifying_d2_scopes[0]
         disease_grade = "D2"
-        independent_study_count = len(d2_clusters)
-        supporting_ids = {
-            row["evidence_id"]
-            for cluster_key in d2_clusters
-            for row in support_by_cluster[cluster_key]
-        }
-        supporting_rows = [row for row in rows if row["evidence_id"] in supporting_ids]
-        matched_rules = ["D2_TWO_INDEPENDENT_STUDY_CLUSTERS", "D2_REQUIRES_RA_MODEL_PERTURBATION"]
+        independent_study_count = len(d2_clusters_by_scope[selected_scope])
+        supporting_rows = d2_rows_by_scope[selected_scope]
+        matched_rules = [
+            "D2_TWO_INDEPENDENT_STUDY_CLUSTERS",
+            "D2_SAME_CAUSAL_CLAIM_SCOPE",
+            "D2_REQUIRES_RA_MODEL_PERTURBATION",
+        ]
     else:
         disease_grade = None
-        independent_study_count = len(d2_clusters or d1_clusters)
+        independent_study_count = max(
+            (len(cluster_keys) for cluster_keys in d2_clusters_by_scope.values()),
+            default=len(d1_clusters),
+        )
         supporting_rows = []
         matched_rules = []
 
