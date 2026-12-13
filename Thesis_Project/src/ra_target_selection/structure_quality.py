@@ -75,7 +75,8 @@ def classify_ligand_components(components: Iterable[Mapping[str, Any]]) -> dict[
         "reason_code": None if pharmacological else "NO_PHARMACOLOGICAL_SMALL_MOLECULE",
     }
 
-\ndef _section(config: Mapping[str, Any] | None) -> Mapping[str, Any]:
+
+def _section(config: Mapping[str, Any] | None) -> Mapping[str, Any]:
     if config is None:
         return {}
     if not isinstance(config, Mapping):
