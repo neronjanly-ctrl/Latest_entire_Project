@@ -151,6 +151,10 @@ def test_manifest_records_plan_a_b_formulas_and_g0_ref_protocol():
     assert result.summary["plan_a_total_logical_calls"] == 1330
     assert result.summary["plan_a_agent_calls"] == 532
     assert result.summary["plan_a_api_calls"] == 798
+    assert result.summary["plan_b_total_logical_calls"] == 1042
+    assert result.summary["plan_b_agent_calls"] == 244
+    assert result.summary["plan_b_api_calls"] == 798
+    assert result.summary["complexity_stratum_shortfalls_vs_minimum_5"] is not None
     assert result.summary["g0_ref"]["adjudication_source_enum"] == [
         "DETERMINISTIC_ONLY", "DUAL_LLM_AGREE_VERIFIED", "DUAL_LLM_CONFLICT_HUMAN_RESOLVED"
     ]
