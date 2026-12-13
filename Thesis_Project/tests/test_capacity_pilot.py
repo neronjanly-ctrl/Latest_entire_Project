@@ -123,7 +123,7 @@ def test_ambiguous_billing_is_not_silently_treated_as_zero_usage():
     report = build_capacity_report(
         plan,
         token_usage_samples=[],
-        quota_snapshot={"qwen": {"remaining_free_tokens": 100000}},
+        quota_snapshot={"qwen": {"free_quota_baseline_tokens": 100000}},
         historical_ledger_records=[
             {"provider_profile": "qwen", "event": "AMBIGUOUS_BILLING", "usage": {"total_tokens": "not_available"}}
         ],
