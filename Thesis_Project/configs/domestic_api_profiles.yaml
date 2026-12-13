@@ -1,0 +1,33 @@
+profiles:
+  qwen:
+    model_id_env: RA_KDP_QWEN_MODEL_ID
+    base_url_env: RA_KDP_QWEN_BASE_URL
+    secret_key_name: RA_KDP_QWEN_API_KEY
+    max_tokens: 16384
+    include_in_formal_benchmark: true
+    native_web_search_enabled: false
+    tool_calling_enabled: true
+  deepseek:
+    model_id_env: RA_KDP_DEEPSEEK_MODEL_ID
+    base_url_env: RA_KDP_DEEPSEEK_BASE_URL
+    secret_key_name: RA_KDP_DEEPSEEK_API_KEY
+    max_tokens: 16384
+    include_in_formal_benchmark: true
+    native_web_search_enabled: false
+    tool_calling_enabled: true
+  glm:
+    model_id_env: RA_KDP_GLM_MODEL_ID
+    base_url_env: RA_KDP_GLM_BASE_URL
+    secret_key_name: RA_KDP_GLM_API_KEY
+    max_tokens: 16384
+    include_in_formal_benchmark: true
+    native_web_search_enabled: false
+    tool_calling_enabled: true
+  scnet_max:
+    model_id_env: RA_KDP_SCNET_MODEL_ID
+    base_url_env: RA_KDP_SCNET_BASE_URL
+    secret_key_name: RA_KDP_SCNET_API_KEY
+    max_tokens: 16384
+    include_in_formal_benchmark: false
+    native_web_search_enabled: false
+    tool_calling_enabled: true
