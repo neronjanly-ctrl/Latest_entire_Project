@@ -91,7 +91,9 @@ def build_axis_coverage(
         lambda: defaultdict(list)
     )
     rejected: list[dict[str, Any]] = []
+    rejected_targets: set[str] = set()
     pending_targets: set[str] = set()
+    pending_manual_targets: set[str] = set()
 
     for raw in pathway_records:
         if not isinstance(raw, Mapping):
@@ -118,6 +120,7 @@ def build_axis_coverage(
         elif pathway_id not in pathway_to_axis:
             reason = "OUTSIDE_FROZEN_FUNCTIONAL_SCOPE"
         if reason:
+            rejected_targets.add(target)
             rejected.append({
                 "target_id": target,
                 "evidence_id": raw.get("evidence_id"),
@@ -171,6 +174,8 @@ def build_axis_coverage(
         if not isinstance(evidence_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", evidence_hash):
             raise AxisMappingContractError("manual mapping evidence_hash must be lowercase SHA-256")
         if not isinstance(decision, Mapping):
+            rejected_targets.add(target)
+            pending_manual_targets.add(target)
             rejected.append({
                 "target_id": target,
                 "evidence_id": evidence_id,
@@ -191,6 +196,8 @@ def build_axis_coverage(
             ):
                 raise CurationSignatureError("Manual mapping approval does not bind the target/evidence")
         except CurationSignatureError:
+            rejected_targets.add(target)
+            pending_manual_targets.add(target)
             rejected.append({
                 "target_id": target,
                 "evidence_id": evidence_id,
@@ -209,13 +216,15 @@ def build_axis_coverage(
         })
 
     targets: dict[str, Any] = {}
-    for target in sorted(set(evidence_by_target) | pending_targets):
+    for target in sorted(set(evidence_by_target) | pending_targets | rejected_targets):
         by_axis = evidence_by_target.get(target, {})
         axis_ids = sorted(by_axis)
         if axis_ids:
             status = "VERIFIED"
         elif target in pending_targets:
             status = "PENDING_SOURCE_FREEZE"
+        elif target in pending_manual_targets:
+            status = "PENDING_HUMAN_REVIEW"
         else:
             status = "NO_VERIFIED_AXIS_COVERAGE"
         targets[target] = {
