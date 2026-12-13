@@ -12,6 +12,7 @@ from ra_target_selection.structure_candidates import (
 )
 from ra_target_selection.curation import seal_curation_decision\nfrom ra_target_selection.structure_quality import (
     assess_structure_quality,
+    classify_ligand_components,
     build_structure_plan_fragment,
     compare_candidate_diversity,
 )
@@ -235,3 +236,26 @@ def test_queue_backfills_failed_and_duplicate_candidates_then_marks_tail_policy(
     )
     assert [row["pdb_id"] for row in fragment["ordered_candidates"] if row.get("selected")] == ["8AAA","8AAD"]
     assert fragment["candidate_status_by_pdb"]["8AAE"] == "NOT_ATTEMPTED_POLICY"
+
+
+
+def test_t12_pharmacological_ligand_is_separated_from_heme_metal_and_buffer():
+    result = classify_ligand_components([
+        {"ccd_id":"HEM","component_role":"HEME","is_organic":True},
+        {"ccd_id":"ZN","component_role":"METAL","is_organic":False},
+        {"ccd_id":"SO4","component_role":"BUFFER_ADDITIVE","is_organic":False},
+        {"ccd_id":"LIG","component_role":"PHARMACOLOGICAL_SMALL_MOLECULE","is_organic":True},
+    ])
+    assert result["has_pharmacological_ligand"] is True
+    assert [row["ccd_id"] for row in result["pharmacological_ligands"]] == ["LIG"]
+    assert {row["ccd_id"] for row in result["retained_supporting_components"]} == {"HEM", "ZN", "SO4"}
+
+
+def test_t12_heme_only_complex_does_not_qualify_as_pharmacological_holo():
+    result = classify_ligand_components([
+        {"ccd_id":"HEM","component_role":"HEME","is_organic":True},
+        {"ccd_id":"ZN","component_role":"METAL","is_organic":False},
+    ])
+    assert result["has_pharmacological_ligand"] is False
+    assert result["rejected_as_heme_or_cofactor_only"] is True
+    assert result["reason_code"] == "NO_PHARMACOLOGICAL_SMALL_MOLECULE"
