@@ -298,6 +298,7 @@ def build_capacity_report(
     soft_cap_tokens: int = 800000,
     safety_buffer_fraction: float = 0.20,
     as_of_date: str | date | None = None,
+    historical_ledger_status: str = "READABLE",
 ) -> dict[str, Any]:
     if dry_run_plan.get("plan_status") != "DRY_RUN_ONLY":
         raise CapacityPilotContractError("Capacity report requires a dry-run plan")
@@ -318,23 +319,35 @@ def build_capacity_report(
     }
     cells = _cell_metrics(formal_models, token_usage_samples, ("G2", "G3", "G4"))
 
+    if historical_ledger_status not in {"READABLE", "NOT_AVAILABLE", "BLOCKED_ENV"}:
+        raise CapacityPilotContractError("historical_ledger_status must be READABLE/NOT_AVAILABLE/BLOCKED_ENV")
     historical_consumed, ambiguous_profiles = _historical_consumption(historical_ledger_records)
     quota_by_profile: dict[str, Any] = {}
     for name in formal_models:
         snapshot = quota_snapshot.get(name)
-        if not isinstance(snapshot, Mapping) or not isinstance(snapshot.get("remaining_free_tokens"), int):
+        baseline = snapshot.get("free_quota_baseline_tokens") if isinstance(snapshot, Mapping) else None
+        if historical_ledger_status != "READABLE":
             quota_by_profile[name] = {
-                "status": "NOT_AVAILABLE",
+                "status": "HISTORICAL_LEDGER_NOT_AVAILABLE",
+                "free_quota_baseline_tokens": baseline,
+                "remaining_tokens": None,
+                "historical_consumed_tokens": None,
+                "usable_after_20pct_buffer": None,
+            }
+            continue
+        if isinstance(baseline, bool) or not isinstance(baseline, int) or baseline < 0:
+            quota_by_profile[name] = {
+                "status": "QUOTA_SNAPSHOT_NOT_AVAILABLE",
                 "remaining_tokens": None,
                 "historical_consumed_tokens": historical_consumed.get(name, 0),
                 "usable_after_20pct_buffer": None,
             }
             continue
-        remaining = max(0, snapshot["remaining_free_tokens"] - historical_consumed.get(name, 0))
-        status = "AMBIGUOUS_BILLING_UNRESOLVED" if name in ambiguous_profiles else "ESTIMATED_FROM_SNAPSHOT_AND_LEDGER"
+        remaining = max(0, baseline - historical_consumed.get(name, 0))
+        status = "AMBIGUOUS_BILLING_UNRESOLVED" if name in ambiguous_profiles else "ESTIMATED_FROM_QUOTA_BASELINE_AND_READ_ONLY_LEDGER"
         quota_by_profile[name] = {
             "status": status,
-            "snapshot_free_tokens": snapshot["remaining_free_tokens"],
+            "free_quota_baseline_tokens": baseline,
             "historical_consumed_tokens": historical_consumed.get(name, 0),
             "remaining_tokens": None if name in ambiguous_profiles else remaining,
             "usable_after_20pct_buffer": (
@@ -395,6 +408,33 @@ def build_capacity_report(
             "cache_hit_rate": cache_hits / len(gateway_rows) if gateway_rows else None,
         },
         "agent_metrics": agent_metrics,
+        "queue_metrics": {
+            provider: {
+                "export_average_minutes": (
+                    round(sum(float(row["export_minutes"]) for row in agent_rows
+                              if row.get("provider") == provider and isinstance(row.get("export_minutes"), (int, float)))
+                          / max(1, sum(row.get("provider") == provider and isinstance(row.get("export_minutes"), (int, float))
+                                       for row in agent_rows)), 2)
+                    if any(row.get("provider") == provider and isinstance(row.get("export_minutes"), (int, float))
+                           for row in agent_rows) else None
+                ),
+                "import_average_minutes": (
+                    round(sum(float(row["import_minutes"]) for row in agent_rows
+                              if row.get("provider") == provider and isinstance(row.get("import_minutes"), (int, float)))
+                          / max(1, sum(row.get("provider") == provider and isinstance(row.get("import_minutes"), (int, float))
+                                       for row in agent_rows)), 2)
+                    if any(row.get("provider") == provider and isinstance(row.get("import_minutes"), (int, float))
+                           for row in agent_rows) else None
+                ),
+                "daily_throughput_tasks": (
+                    round(sum(int(row.get("completed_tasks", 0)) for row in agent_rows if row.get("provider") == provider)
+                          / max(1, sum(int(row.get("working_days", 0)) for row in agent_rows if row.get("provider") == provider)), 2)
+                    if any(int(row.get("working_days", 0)) > 0 for row in agent_rows if row.get("provider") == provider)
+                    else None
+                ),
+            }
+            for provider in ("codex", "antigravity")
+        },
         "g0_ref_metrics": {
             "tested_records": len(g0_rows),
             "average_preparse_minutes": (
@@ -415,6 +455,11 @@ def build_capacity_report(
         },
         "physical_metrics": {
             "tested_records": len(physical_rows),
+            "average_m5_m6_handling_minutes": (
+                round(sum(float(row["handling_minutes"]) for row in physical_rows) / len(physical_rows), 2)
+                if physical_rows and all(isinstance(row.get("handling_minutes"), (int, float)) for row in physical_rows)
+                else None
+            ),
             "m5_m6_pass_count": sum(row.get("m5_m6_pass") is True for row in physical_rows),
             "proto_resproto_pass_count": sum(row.get("proto_resproto_pass") is True for row in physical_rows),
             "redocking_rmsd_le_2A_count": sum(
@@ -422,6 +467,8 @@ def build_capacity_report(
                 and row["redocking_rmsd_A"] <= 2.0 for row in physical_rows
             ),
         },
+        "workday_calendar_basis": "WEEKDAYS_ONLY_NO_HOLIDAY_CALENDAR",
+        "historical_ledger_status": historical_ledger_status,
         "quota_baselines": {
             "gross_soft_cap": {
                 "tokens": soft_cap_tokens,
@@ -429,9 +476,10 @@ def build_capacity_report(
             },
             "actual_remaining_free_quota": {
                 "status": (
-                    "AMBIGUOUS_BILLING_UNRESOLVED" if ambiguous_profiles
+                    "HISTORICAL_LEDGER_NOT_AVAILABLE" if historical_ledger_status != "READABLE"
+                    else "AMBIGUOUS_BILLING_UNRESOLVED" if ambiguous_profiles
                     else "PARTIAL" if len(actual_known_remaining) < len(formal_models)
-                    else "ESTIMATED_FROM_SNAPSHOT_AND_READ_ONLY_HISTORICAL_LEDGER"
+                    else "ESTIMATED_FROM_QUOTA_BASELINE_AND_READ_ONLY_HISTORICAL_LEDGER"
                 ),
                 "by_profile": quota_by_profile,
                 "known_remaining_tokens_sum": sum(actual_known_remaining),
@@ -547,22 +595,51 @@ def assert_formal_run_allowed(*, gate_b_approved: bool) -> None:
         raise CapacityPilotContractError("Formal N=80 matrix is blocked until GATE-B approval")
 
 
+def _read_jsonl_read_only(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with path.open(encoding="utf-8") as handle:
+        for line_number, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise CapacityPilotContractError(f"Invalid historical ledger JSON at line {line_number}") from exc
+            if not isinstance(row, dict):
+                raise CapacityPilotContractError(f"Historical ledger line {line_number} must be an object")
+            rows.append(row)
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
+    import csv
+
     parser = argparse.ArgumentParser(description="RA-KDP B7 capacity pilot dry-run")
     parser.add_argument("--dev-pilot", type=Path, required=True)
     parser.add_argument("--models-config", type=Path, default=_DEFAULT_CONFIG)
+    parser.add_argument("--quota-snapshot", type=Path)
+    parser.add_argument("--historical-ledger", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     with args.dev_pilot.open(encoding="utf-8", newline="") as handle:
-        tasks = list(__import__("csv").DictReader(handle, delimiter="\t"))
+        tasks = list(csv.DictReader(handle, delimiter="\t"))
     config = yaml.safe_load(args.models_config.read_text(encoding="utf-8"))
     profiles = config["models"]
     plan = build_dry_run_pilot_plan(tasks, profiles)
+    quota_snapshot = {}
+    if args.quota_snapshot and args.quota_snapshot.is_file():
+        quota_snapshot = json.loads(args.quota_snapshot.read_text(encoding="utf-8"))
+    ledger_records: list[dict[str, Any]] = []
+    ledger_status = "NOT_AVAILABLE"
+    if args.historical_ledger and args.historical_ledger.is_file():
+        ledger_records = _read_jsonl_read_only(args.historical_ledger)
+        ledger_status = "READABLE"
     report = build_capacity_report(
         plan,
         token_usage_samples=[],
-        quota_snapshot={},
-        historical_ledger_records=[],
+        quota_snapshot=quota_snapshot,
+        historical_ledger_records=ledger_records,
+        historical_ledger_status=ledger_status,
         soft_cap_tokens=int(config.get("soft_cap_tokens", 800000)),
     )
     outputs = write_capacity_outputs(report, args.output_dir)
