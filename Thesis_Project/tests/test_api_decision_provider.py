@@ -271,3 +271,23 @@ def test_unsupported_native_search_profile_is_rejected(tmp_path):
             environment={"QWEN_MODEL_ID": "qwen-model-test", "QWEN_BASE_URL": "https://api.example.test/v1/chat/completions"},
             transport=send,
         )
+
+
+
+def test_external_secrets_path_environment_override_is_read_only(tmp_path):
+    secret_path = secrets_file(tmp_path / "alternate-secrets.env", secret="env-secret")
+    before = secret_path.read_bytes()
+    send, calls = transport_factory([response(success_payload())])
+    provider = ApiDecisionProvider(
+        config(), runtime_root=tmp_path / "runtime",
+        environment={
+            "CKB_SECRETS_FILE": str(secret_path),
+            "QWEN_MODEL_ID": "qwen-model-test",
+            "QWEN_BASE_URL": "https://api.example.test/v1/chat/completions",
+        },
+        transport=send,
+    )
+
+    provider.run_task(task(), formal_matrix=False)
+    assert secret_path.read_bytes() == before
+    assert calls[0]["headers"]["Authorization"] == "Bearer env-secret"
