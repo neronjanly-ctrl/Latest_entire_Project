@@ -12,10 +12,12 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+from common.hashing import ContractError, validate_json_schema
 from ra_target_selection.config import ensure_writable_runtime_dir
 from ra_target_selection.errors import ReadOnlyBoundaryError
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+_DEFAULT_AUDIT_SCHEMA = _REPOSITORY_ROOT / "schemas" / "candidate_audit.schema.json"
 _STAGE_ORDER = (
     "S1_IDENTITY", "S2_DISEASE", "S3A_CHEMISTRY", "S3A_STRUCTURE",
     "S3B_FUNCTION", "S3B_REDUNDANCY", "S3B_PANEL", "S3C_PRODUCTION",
@@ -52,7 +54,7 @@ _REASON_PRIORITY = {
 }
 
 
-class AuditContractError(ValueError):
+class AuditContractError(ContractError):
     """Raised when candidate audit or funnel accounting violates the frozen contract."""
 
 
@@ -225,13 +227,22 @@ def build_candidate_audit(
             "source_record_locator": candidate.get("source_record_locator", ""),
             "evidence_hash": candidate.get("evidence_hash", ""),
         })
-    return {
+    result = {
         "schema_version": "1.1",
         "funnel_metrics": funnel,
         "candidate_audit_rows": audit_rows,
         "candidate_count": len(audit_rows),
         "all_funnel_invariants_pass": all(row["conservation_pass"] for row in funnel),
     }
+    validate_json_schema(
+        result,
+        _DEFAULT_AUDIT_SCHEMA,
+        error_cls=AuditContractError,
+        label="Candidate audit schema",
+    )
+    if result["candidate_count"] != len(result["candidate_audit_rows"]):
+        raise AuditContractError("candidate_count must equal candidate_audit_rows length")
+    return result
 
 
 def _render_value(value: Any) -> str:
