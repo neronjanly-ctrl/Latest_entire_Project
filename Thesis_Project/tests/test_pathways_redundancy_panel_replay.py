@@ -79,6 +79,12 @@ def candidate(
 def pathway_scope():
     return {
         "reactome_release": "Reactome-2026-12",
+        "human_signoff_required_before_freeze": True,
+        "human_signoff": {
+            "reviewer_id": "PI-001",
+            "signed_at_utc": "2026-12-13T12:00:00Z",
+            "notes": "Frozen test pathway scope.",
+        },
         "allowed_relations": [
             "DIRECT_PARTICIPANT", "SUPPORTED_UPSTREAM", "SUPPORTED_DOWNSTREAM"
         ],
