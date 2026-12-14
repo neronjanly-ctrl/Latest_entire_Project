@@ -121,7 +121,7 @@ def validate_release(
                 "target_id": row.get("target_id"),
                 "missing_columns": missing_columns,
             })
-        if row.get("n_active_unique_fp_ready", 0) < 15:
+        if not _is_nonnegative_int(row.get("n_active_unique_fp_ready")) or row.get("n_active_unique_fp_ready") < 15:
             errors.append({
                 "reason_code": "LIGAND_COUNT_BELOW_THRESHOLD",
                 "target_id": row.get("target_id"),
@@ -152,6 +152,12 @@ def validate_release(
         })
 
     source_rows = [dict(row) for row in source_manifest]
+    source_ids = [row.get("source_id") for row in source_rows]
+    if len(source_ids) != len(set(source_ids)):
+        blockers.append({
+            "reason_code": "SOURCE_MANIFEST_DUPLICATE",
+            "message": "source_manifest must contain one record per source_id.",
+        })
     by_source = {row.get("source_id"): row for row in source_rows}
     for source_id in sorted(_REQUIRED_SOURCES):
         row = by_source.get(source_id)
