@@ -1,0 +1,818 @@
+# Raw GitHub Actions job logs for A3/A4/A5
+# Audited source HEAD: 05337b302636986172815dfd79b7844b51243b26
+# These are the original job logs returned by GitHub Actions; not reconstructed summaries.
+
+
+================ A3 / Run 49203357085 / Job a3-tests / success ================
+
+﻿2026-12-14T03:09:44.2053708Z Current runner version: '2.338.2'
+2026-12-14T03:09:44.2091117Z ##[group]Runner Image Provisioner
+2026-12-14T03:09:44.2092538Z Hosted Compute Agent
+2026-12-14T03:09:44.2093949Z Version: 20261111.635
+2026-12-14T03:09:44.2095136Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-14T03:09:44.2096677Z Build Date: 2026-11-11T01:49:01Z
+2026-12-14T03:09:44.2097941Z Worker ID: {b2afb2b4-fde7-4844-89b6-3079fc47ac65}
+2026-12-14T03:09:44.2099340Z Region: eastus
+2026-12-14T03:09:44.2100380Z Cloud: Azure
+2026-12-14T03:09:44.2101364Z ##[endgroup]
+2026-12-14T03:09:44.2104659Z ##[group]Operating System
+2026-12-14T03:09:44.2105817Z Ubuntu
+2026-12-14T03:09:44.2106876Z 26.04.1
+2026-12-14T03:09:44.2107864Z LTS
+2026-12-14T03:09:44.2108935Z ##[endgroup]
+2026-12-14T03:09:44.2110043Z ##[group]Runner Image
+2026-12-14T03:09:44.2111151Z Image: ubuntu-26.04
+2026-12-14T03:09:44.2112323Z Version: 20261129.15.1
+2026-12-14T03:09:44.2114714Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-14T03:09:44.2117661Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-14T03:09:44.2119501Z ##[endgroup]
+2026-12-14T03:09:44.2121427Z ##[group]GITHUB_TOKEN Permissions
+2026-12-14T03:09:44.2124672Z Contents: read
+2026-12-14T03:09:44.2125770Z Metadata: read
+2026-12-14T03:09:44.2126795Z ##[endgroup]
+2026-12-14T03:09:44.2129930Z Secret source: Actions
+2026-12-14T03:09:44.2131593Z Cache mode: write
+2026-12-14T03:09:44.2133337Z Prepare workflow directory
+2026-12-14T03:09:44.2636017Z Prepare all required actions
+2026-12-14T03:09:44.2709975Z Getting action download info
+2026-12-14T03:09:44.5106843Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-14T03:09:44.6142700Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-14T03:09:44.7783670Z Complete job name: a3-tests
+2026-12-14T03:09:44.8707180Z ##[group]Run actions/checkout@v4
+2026-12-14T03:09:44.8708102Z with:
+2026-12-14T03:09:44.8708630Z   repository: neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:44.8712458Z   token: ***
+2026-12-14T03:09:44.8712907Z   ssh-strict: true
+2026-12-14T03:09:44.8713523Z   ssh-user: git
+2026-12-14T03:09:44.8713982Z   persist-credentials: true
+2026-12-14T03:09:44.8714482Z   clean: true
+2026-12-14T03:09:44.8714932Z   sparse-checkout-cone-mode: true
+2026-12-14T03:09:44.8715462Z   fetch-depth: 1
+2026-12-14T03:09:44.8715897Z   fetch-tags: false
+2026-12-14T03:09:44.8716347Z   show-progress: true
+2026-12-14T03:09:44.8716800Z   lfs: false
+2026-12-14T03:09:44.8717217Z   submodules: false
+2026-12-14T03:09:44.8717674Z   set-safe-directory: true
+2026-12-14T03:09:44.8718181Z   allow-unsafe-pr-checkout: false
+2026-12-14T03:09:44.8718953Z ##[endgroup]
+2026-12-14T03:09:45.2284544Z Syncing repository: neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:45.2289059Z ##[group]Getting Git version info
+2026-12-14T03:09:45.2290941Z Working directory is '/home/runner/work/Latest_entire_Project/Latest_entire_Project'
+2026-12-14T03:09:45.2295620Z [command]/usr/bin/git version
+2026-12-14T03:09:45.2364398Z git version 2.56.1
+2026-12-14T03:09:45.2407601Z ##[endgroup]
+2026-12-14T03:09:45.2416300Z Temporarily overriding HOME='/home/runner/work/_temp/a4b625be-3208-45ed-bec3-b119881e383d' before making global git config changes
+2026-12-14T03:09:45.2419406Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T03:09:45.2424402Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:09:45.2565570Z Deleting the contents of '/home/runner/work/Latest_entire_Project/Latest_entire_Project'
+2026-12-14T03:09:45.2568218Z ##[group]Initializing the repository
+2026-12-14T03:09:45.2570030Z [command]/usr/bin/git init /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:09:45.2674606Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-14T03:09:45.2677167Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-14T03:09:45.2680598Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-14T03:09:45.2682369Z hint: call:
+2026-12-14T03:09:45.2683750Z hint:
+2026-12-14T03:09:45.2685234Z hint: 	git config --global init.defaultBranch <name>
+2026-12-14T03:09:45.2686169Z hint:
+2026-12-14T03:09:45.2687058Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-14T03:09:45.2688662Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-14T03:09:45.2689949Z hint:
+2026-12-14T03:09:45.2690866Z hint: 	git branch -m <name>
+2026-12-14T03:09:45.2691859Z hint:
+2026-12-14T03:09:45.2693236Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-14T03:09:45.2696506Z Initialized empty Git repository in /home/runner/work/Latest_entire_Project/Latest_entire_Project/.git/
+2026-12-14T03:09:45.2708328Z [command]/usr/bin/git remote add origin https://github.com/neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:45.2779810Z ##[endgroup]
+2026-12-14T03:09:45.2780936Z ##[group]Disabling automatic garbage collection
+2026-12-14T03:09:45.2782102Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-14T03:09:45.2828473Z ##[endgroup]
+2026-12-14T03:09:45.2829920Z ##[group]Setting up auth
+2026-12-14T03:09:45.2831195Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T03:09:45.2876867Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T03:09:45.3488181Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T03:09:45.3527611Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T03:09:45.3801277Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T03:09:45.3836725Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T03:09:45.4108684Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-14T03:09:45.4153421Z ##[endgroup]
+2026-12-14T03:09:45.4154466Z ##[group]Fetching the repository
+2026-12-14T03:09:45.4163793Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +34ee4ebf4a322825fbf4887c4c21b4efe9801374:refs/remotes/pull/1/merge
+2026-12-14T03:09:45.6922135Z From https://github.com/neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:45.6925565Z  * [new ref]         34ee4ebf4a322825fbf4887c4c21b4efe9801374 -> pull/1/merge
+2026-12-14T03:09:45.6932183Z ##[endgroup]
+2026-12-14T03:09:45.6934928Z ##[group]Determining the checkout info
+2026-12-14T03:09:45.6937845Z ##[endgroup]
+2026-12-14T03:09:45.6939614Z [command]/usr/bin/git sparse-checkout disable
+2026-12-14T03:09:45.6999538Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-14T03:09:45.7028665Z ##[group]Checking out the ref
+2026-12-14T03:09:45.7031711Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1/merge
+2026-12-14T03:09:45.7316249Z Note: switching to 'refs/remotes/pull/1/merge'.
+2026-12-14T03:09:45.7317190Z 
+2026-12-14T03:09:45.7317938Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-14T03:09:45.7320846Z changes and commit them, and you can discard any commits you make in this
+2026-12-14T03:09:45.7323849Z state without impacting any branches by switching back to a branch.
+2026-12-14T03:09:45.7325541Z 
+2026-12-14T03:09:45.7326625Z If you want to create a new branch to retain commits you create, you may
+2026-12-14T03:09:45.7328262Z do so (now or later) by using -c with the switch command. Example:
+2026-12-14T03:09:45.7330018Z 
+2026-12-14T03:09:45.7330449Z   git switch -c <new-branch-name>
+2026-12-14T03:09:45.7331099Z 
+2026-12-14T03:09:45.7331556Z Or undo this operation with:
+2026-12-14T03:09:45.7332323Z 
+2026-12-14T03:09:45.7332823Z   git switch -
+2026-12-14T03:09:45.7333815Z 
+2026-12-14T03:09:45.7334808Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-14T03:09:45.7336216Z 
+2026-12-14T03:09:45.7337714Z HEAD is now at 34ee4eb Merge 05337b302636986172815dfd79b7844b51243b26 into 406550d221b3be40d6bffba06a430591fddb1341
+2026-12-14T03:09:45.7342680Z ##[endgroup]
+2026-12-14T03:09:45.7381607Z [command]/usr/bin/git log -1 --format=%H
+2026-12-14T03:09:45.7405830Z 34ee4ebf4a322825fbf4887c4c21b4efe9801374
+2026-12-14T03:09:45.7865922Z ##[group]Run actions/setup-python@v5
+2026-12-14T03:09:45.7867194Z with:
+2026-12-14T03:09:45.7868089Z   python-version: 3.12
+2026-12-14T03:09:45.7869120Z   check-latest: false
+2026-12-14T03:09:45.7879464Z   token: ***
+2026-12-14T03:09:45.7880425Z   update-environment: true
+2026-12-14T03:09:45.7881550Z   allow-prereleases: false
+2026-12-14T03:09:45.7882652Z   freethreaded: false
+2026-12-14T03:09:45.7883755Z ##[endgroup]
+2026-12-14T03:09:45.9351512Z ##[group]Installed versions
+2026-12-14T03:09:45.9501563Z (node:2498) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-14T03:09:45.9506532Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T03:09:45.9508944Z Successfully set up CPython (3.12.16)
+2026-12-14T03:09:45.9510967Z ##[endgroup]
+2026-12-14T03:09:45.9687617Z ##[group]Run python -m pip install --upgrade pip
+2026-12-14T03:09:45.9689256Z [36;1mpython -m pip install --upgrade pip[0m
+2026-12-14T03:09:45.9690707Z [36;1mpython -m pip install -e ".[dev]"[0m
+2026-12-14T03:09:45.9745124Z shell: /usr/bin/bash -e {0}
+2026-12-14T03:09:45.9746247Z env:
+2026-12-14T03:09:45.9747391Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:45.9749355Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-14T03:09:45.9751281Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:45.9753142Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:45.9754897Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:45.9756676Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-14T03:09:45.9758179Z ##[endgroup]
+2026-12-14T03:09:47.1227174Z Requirement already satisfied: pip in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (26.3)
+2026-12-14T03:09:47.1934271Z Collecting pip
+2026-12-14T03:09:47.2171448Z   Downloading pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+2026-12-14T03:09:47.2307185Z Downloading pip-26.3.1-py3-none-any.whl (2.0 MB)
+2026-12-14T03:09:47.2517452Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 156.5 MB/s  0:00:00
+2026-12-14T03:09:47.3240746Z Installing collected packages: pip
+2026-12-14T03:09:47.3241701Z   Attempting uninstall: pip
+2026-12-14T03:09:47.3259737Z     Found existing installation: pip 26.3
+2026-12-14T03:09:47.3936349Z     Uninstalling pip-26.3:
+2026-12-14T03:09:47.4001432Z       Successfully uninstalled pip-26.3
+2026-12-14T03:09:48.4307356Z Successfully installed pip-26.3.1
+2026-12-14T03:09:49.1231871Z Obtaining file:///home/runner/work/Latest_entire_Project/Latest_entire_Project/Thesis_Project
+2026-12-14T03:09:49.1248143Z   Installing build dependencies: started
+2026-12-14T03:09:49.8507557Z   Installing build dependencies: finished with status 'done'
+2026-12-14T03:09:49.8515240Z   Checking if build backend supports build_editable: started
+2026-12-14T03:09:50.2042905Z   Checking if build backend supports build_editable: finished with status 'done'
+2026-12-14T03:09:50.2050989Z   Getting requirements to build editable: started
+2026-12-14T03:09:50.5406172Z   Getting requirements to build editable: finished with status 'done'
+2026-12-14T03:09:50.5414846Z   Preparing editable metadata (pyproject.toml): started
+2026-12-14T03:09:50.7300902Z   Preparing editable metadata (pyproject.toml): finished with status 'done'
+2026-12-14T03:09:50.8762794Z Collecting PyYAML>=6.0 (from ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:50.9562005Z   Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+2026-12-14T03:09:50.9980241Z Collecting jsonschema>=4.20 (from ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.0205455Z   Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
+2026-12-14T03:09:51.0738733Z Collecting pytest>=8.0 (from ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.0969701Z   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+2026-12-14T03:09:51.1329941Z Collecting attrs>=22.2.0 (from jsonschema>=4.20->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.1672749Z   Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+2026-12-14T03:09:51.1991244Z Collecting jsonschema-specifications>=2023.03.6 (from jsonschema>=4.20->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.2219372Z   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+2026-12-14T03:09:51.2614039Z Collecting referencing>=0.28.4 (from jsonschema>=4.20->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.2854331Z   Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+2026-12-14T03:09:51.6118130Z Collecting rpds-py>=0.25.0 (from jsonschema>=4.20->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.6347041Z   Downloading rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+2026-12-14T03:09:51.6687538Z Collecting iniconfig>=2 (from pytest>=8.0->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.6915045Z   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+2026-12-14T03:09:51.7265049Z Collecting packaging>=24 (from pytest>=8.0->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.7491654Z   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+2026-12-14T03:09:51.7825871Z Collecting pluggy<2,>=1.6 (from pytest>=8.0->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.8055509Z   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+2026-12-14T03:09:51.8508512Z Collecting pygments>=2.15 (from pytest>=8.0->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.8736325Z   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+2026-12-14T03:09:51.9114943Z Collecting typing-extensions>=4.4.0 (from referencing>=0.28.4->jsonschema>=4.20->ra-kdp-thesis==0.1.0)
+2026-12-14T03:09:51.9345644Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-14T03:09:51.9625921Z Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+2026-12-14T03:09:52.0693282Z Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+2026-12-14T03:09:52.1054473Z Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+2026-12-14T03:09:52.1299511Z Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+2026-12-14T03:09:52.1953625Z Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+2026-12-14T03:09:52.2201872Z Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+2026-12-14T03:09:52.2446588Z Downloading packaging-26.4-py3-none-any.whl (140 kB)
+2026-12-14T03:09:52.2710714Z Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+2026-12-14T03:09:52.3067161Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 33.2 MB/s  0:00:00
+2026-12-14T03:09:52.3304632Z Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+2026-12-14T03:09:52.3378273Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 849.2/849.2 kB 124.7 MB/s  0:00:00
+2026-12-14T03:09:52.3605232Z Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+2026-12-14T03:09:52.3894786Z Downloading rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (371 kB)
+2026-12-14T03:09:52.4229028Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-14T03:09:52.4548054Z Building wheels for collected packages: ra-kdp-thesis
+2026-12-14T03:09:52.4555877Z   Building editable for ra-kdp-thesis (pyproject.toml): started
+2026-12-14T03:09:52.6717574Z   Building editable for ra-kdp-thesis (pyproject.toml): finished with status 'done'
+2026-12-14T03:09:52.6722570Z   Created wheel for ra-kdp-thesis: filename=ra_kdp_thesis-0.1.0-0.editable-py3-none-any.whl size=1776 sha256=87c3f7249d2e15742cce8368bd5e15cf556a64318e2e8af5a498259cedd92b4d
+2026-12-14T03:09:52.6724515Z   Stored in directory: /tmp/pip-ephem-wheel-cache-2us5hh4p/wheels/81/91/47/a085422e67836de2eb1a9a863a0308c84d1e5b98dc6169758b
+2026-12-14T03:09:52.6738584Z Successfully built ra-kdp-thesis
+2026-12-14T03:09:52.7133173Z Installing collected packages: typing-extensions, rpds-py, PyYAML, pygments, pluggy, packaging, iniconfig, attrs, referencing, pytest, jsonschema-specifications, jsonschema, ra-kdp-thesis
+2026-12-14T03:09:54.0532614Z 
+2026-12-14T03:09:54.0551220Z Successfully installed PyYAML-6.0.4 attrs-26.1.0 iniconfig-2.3.1 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 packaging-26.4 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0 ra-kdp-thesis-0.1.0 referencing-0.37.0 rpds-py-2026.9.1 typing-extensions-4.16.0
+2026-12-14T03:09:54.1265084Z ##[group]Run python -m pytest -o addopts='' tests/test_disease_evidence.py
+2026-12-14T03:09:54.1265660Z [36;1mpython -m pytest -o addopts='' tests/test_disease_evidence.py[0m
+2026-12-14T03:09:54.1300422Z shell: /usr/bin/bash -e {0}
+2026-12-14T03:09:54.1300685Z env:
+2026-12-14T03:09:54.1300964Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:54.1301433Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-14T03:09:54.1301898Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:54.1302304Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:54.1302716Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:54.1303371Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-14T03:09:54.1303728Z ##[endgroup]
+2026-12-14T03:09:54.6468093Z ============================= test session starts ==============================
+2026-12-14T03:09:54.6469406Z platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+2026-12-14T03:09:54.6470316Z rootdir: /home/runner/work/Latest_entire_Project/Latest_entire_Project/Thesis_Project
+2026-12-14T03:09:54.6471101Z configfile: pyproject.toml
+2026-12-14T03:09:54.6471515Z collected 49 items
+2026-12-14T03:09:54.6471744Z 
+2026-12-14T03:09:54.6986759Z tests/test_disease_evidence.py ......................................... [ 83%]
+2026-12-14T03:09:54.7226622Z ........                                                                 [100%]
+2026-12-14T03:09:54.7227086Z 
+2026-12-14T03:09:54.7227357Z ============================== 49 passed in 0.21s ==============================
+2026-12-14T03:09:54.7652885Z Post job cleanup.
+2026-12-14T03:09:54.8889301Z (node:2587) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-14T03:09:54.8890460Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T03:09:54.9127416Z Post job cleanup.
+2026-12-14T03:09:55.0021832Z [command]/usr/bin/git version
+2026-12-14T03:09:55.0069645Z git version 2.56.1
+2026-12-14T03:09:55.0108759Z Temporarily overriding HOME='/home/runner/work/_temp/fe6b1de6-6709-44ed-978d-3cd2b6ab0b82' before making global git config changes
+2026-12-14T03:09:55.0110089Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T03:09:55.0114608Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:09:55.0158653Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T03:09:55.0200098Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T03:09:55.0576180Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T03:09:55.0600585Z http.https://github.com/.extraheader
+2026-12-14T03:09:55.0614136Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-14T03:09:55.0667619Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T03:09:55.1083882Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T03:09:55.1118297Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T03:09:55.1593879Z Cleaning up orphan processes
+2026-12-14T03:09:55.2017243Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
+
+================ A4 / Run 49203357025 / Job a4-tests / success ================
+
+﻿2026-12-14T03:09:43.8037671Z Current runner version: '2.338.2'
+2026-12-14T03:09:43.8056207Z ##[group]Runner Image Provisioner
+2026-12-14T03:09:43.8056758Z Hosted Compute Agent
+2026-12-14T03:09:43.8057179Z Version: 20261111.635
+2026-12-14T03:09:43.8057609Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-14T03:09:43.8058043Z Build Date: 2026-11-11T01:49:01Z
+2026-12-14T03:09:43.8058496Z Worker ID: {299b1521-655e-4a7b-bf0f-a5e2e9ea77c4}
+2026-12-14T03:09:43.8058942Z Region: centralus
+2026-12-14T03:09:43.8059447Z Cloud: Azure
+2026-12-14T03:09:43.8059818Z ##[endgroup]
+2026-12-14T03:09:43.8060872Z ##[group]Operating System
+2026-12-14T03:09:43.8061290Z Ubuntu
+2026-12-14T03:09:43.8061612Z 26.04.1
+2026-12-14T03:09:43.8061917Z LTS
+2026-12-14T03:09:43.8062307Z ##[endgroup]
+2026-12-14T03:09:43.8062644Z ##[group]Runner Image
+2026-12-14T03:09:43.8063050Z Image: ubuntu-26.04
+2026-12-14T03:09:43.8063453Z Version: 20261129.15.1
+2026-12-14T03:09:43.8064204Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-14T03:09:43.8065130Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-14T03:09:43.8065694Z ##[endgroup]
+2026-12-14T03:09:43.8066383Z ##[group]GITHUB_TOKEN Permissions
+2026-12-14T03:09:43.8067715Z Contents: read
+2026-12-14T03:09:43.8068060Z Metadata: read
+2026-12-14T03:09:43.8068388Z ##[endgroup]
+2026-12-14T03:09:43.8070151Z Secret source: Actions
+2026-12-14T03:09:43.8070687Z Cache mode: write
+2026-12-14T03:09:43.8071235Z Prepare workflow directory
+2026-12-14T03:09:43.8315336Z Prepare all required actions
+2026-12-14T03:09:43.8346491Z Getting action download info
+2026-12-14T03:09:44.1349228Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-14T03:09:44.2022595Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-14T03:09:44.3590244Z Complete job name: a4-tests
+2026-12-14T03:09:44.4103701Z ##[group]Run actions/checkout@v4
+2026-12-14T03:09:44.4104140Z with:
+2026-12-14T03:09:44.4104434Z   repository: neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:44.4106637Z   token: ***
+2026-12-14T03:09:44.4106884Z   ssh-strict: true
+2026-12-14T03:09:44.4107135Z   ssh-user: git
+2026-12-14T03:09:44.4107395Z   persist-credentials: true
+2026-12-14T03:09:44.4107668Z   clean: true
+2026-12-14T03:09:44.4107929Z   sparse-checkout-cone-mode: true
+2026-12-14T03:09:44.4108229Z   fetch-depth: 1
+2026-12-14T03:09:44.4108474Z   fetch-tags: false
+2026-12-14T03:09:44.4108727Z   show-progress: true
+2026-12-14T03:09:44.4109136Z   lfs: false
+2026-12-14T03:09:44.4109372Z   submodules: false
+2026-12-14T03:09:44.4109630Z   set-safe-directory: true
+2026-12-14T03:09:44.4109917Z   allow-unsafe-pr-checkout: false
+2026-12-14T03:09:44.4110288Z ##[endgroup]
+2026-12-14T03:09:44.6346640Z Syncing repository: neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:44.6347826Z ##[group]Getting Git version info
+2026-12-14T03:09:44.6348451Z Working directory is '/home/runner/work/Latest_entire_Project/Latest_entire_Project'
+2026-12-14T03:09:44.6393119Z [command]/usr/bin/git version
+2026-12-14T03:09:44.6434640Z git version 2.56.1
+2026-12-14T03:09:44.6446669Z ##[endgroup]
+2026-12-14T03:09:44.6456710Z Temporarily overriding HOME='/home/runner/work/_temp/f9c409de-75fd-4d35-b6d3-a3935887c335' before making global git config changes
+2026-12-14T03:09:44.6458331Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T03:09:44.6460800Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:09:44.6525916Z Deleting the contents of '/home/runner/work/Latest_entire_Project/Latest_entire_Project'
+2026-12-14T03:09:44.6528139Z ##[group]Initializing the repository
+2026-12-14T03:09:44.6531426Z [command]/usr/bin/git init /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:09:44.6629054Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-14T03:09:44.6630381Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-14T03:09:44.6631339Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-14T03:09:44.6632117Z hint: call:
+2026-12-14T03:09:44.6632514Z hint:
+2026-12-14T03:09:44.6633038Z hint: 	git config --global init.defaultBranch <name>
+2026-12-14T03:09:44.6633642Z hint:
+2026-12-14T03:09:44.6634211Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-14T03:09:44.6635133Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-14T03:09:44.6635868Z hint:
+2026-12-14T03:09:44.6636265Z hint: 	git branch -m <name>
+2026-12-14T03:09:44.6636722Z hint:
+2026-12-14T03:09:44.6637336Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-14T03:09:44.6641043Z Initialized empty Git repository in /home/runner/work/Latest_entire_Project/Latest_entire_Project/.git/
+2026-12-14T03:09:44.6650933Z [command]/usr/bin/git remote add origin https://github.com/neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:44.6711887Z ##[endgroup]
+2026-12-14T03:09:44.6712681Z ##[group]Disabling automatic garbage collection
+2026-12-14T03:09:44.6713486Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-14T03:09:44.6751136Z ##[endgroup]
+2026-12-14T03:09:44.6751932Z ##[group]Setting up auth
+2026-12-14T03:09:44.6752977Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T03:09:44.6789555Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T03:09:44.7202524Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T03:09:44.7232058Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T03:09:44.7456941Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T03:09:44.7485144Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T03:09:44.7701396Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-14T03:09:44.7735473Z ##[endgroup]
+2026-12-14T03:09:44.7736069Z ##[group]Fetching the repository
+2026-12-14T03:09:44.7742081Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +34ee4ebf4a322825fbf4887c4c21b4efe9801374:refs/remotes/pull/1/merge
+2026-12-14T03:09:45.2622702Z From https://github.com/neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:45.2623945Z  * [new ref]         34ee4ebf4a322825fbf4887c4c21b4efe9801374 -> pull/1/merge
+2026-12-14T03:09:45.2626546Z ##[endgroup]
+2026-12-14T03:09:45.2627331Z ##[group]Determining the checkout info
+2026-12-14T03:09:45.2628565Z ##[endgroup]
+2026-12-14T03:09:45.2633118Z [command]/usr/bin/git sparse-checkout disable
+2026-12-14T03:09:45.2676760Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-14T03:09:45.2701605Z ##[group]Checking out the ref
+2026-12-14T03:09:45.2703683Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1/merge
+2026-12-14T03:09:45.2916833Z Note: switching to 'refs/remotes/pull/1/merge'.
+2026-12-14T03:09:45.2917376Z 
+2026-12-14T03:09:45.2917821Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-14T03:09:45.2918934Z changes and commit them, and you can discard any commits you make in this
+2026-12-14T03:09:45.2920250Z state without impacting any branches by switching back to a branch.
+2026-12-14T03:09:45.2920892Z 
+2026-12-14T03:09:45.2921354Z If you want to create a new branch to retain commits you create, you may
+2026-12-14T03:09:45.2922574Z do so (now or later) by using -c with the switch command. Example:
+2026-12-14T03:09:45.2923218Z 
+2026-12-14T03:09:45.2923524Z   git switch -c <new-branch-name>
+2026-12-14T03:09:45.2923991Z 
+2026-12-14T03:09:45.2924280Z Or undo this operation with:
+2026-12-14T03:09:45.2924724Z 
+2026-12-14T03:09:45.2924983Z   git switch -
+2026-12-14T03:09:45.2925326Z 
+2026-12-14T03:09:45.2926093Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-14T03:09:45.2926900Z 
+2026-12-14T03:09:45.2928593Z HEAD is now at 34ee4eb Merge 05337b302636986172815dfd79b7844b51243b26 into 406550d221b3be40d6bffba06a430591fddb1341
+2026-12-14T03:09:45.2931686Z ##[endgroup]
+2026-12-14T03:09:45.2965615Z [command]/usr/bin/git log -1 --format=%H
+2026-12-14T03:09:45.2985746Z 34ee4ebf4a322825fbf4887c4c21b4efe9801374
+2026-12-14T03:09:45.3293684Z ##[group]Run actions/setup-python@v5
+2026-12-14T03:09:45.3294348Z with:
+2026-12-14T03:09:45.3294835Z   python-version: 3.12
+2026-12-14T03:09:45.3295392Z   check-latest: false
+2026-12-14T03:09:45.3301283Z   token: ***
+2026-12-14T03:09:45.3301804Z   update-environment: true
+2026-12-14T03:09:45.3302403Z   allow-prereleases: false
+2026-12-14T03:09:45.3302982Z   freethreaded: false
+2026-12-14T03:09:45.3303503Z ##[endgroup]
+2026-12-14T03:09:45.4230218Z ##[group]Installed versions
+2026-12-14T03:09:45.4318112Z (node:2182) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-14T03:09:45.4320061Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T03:09:45.4321310Z Successfully set up CPython (3.12.16)
+2026-12-14T03:09:45.4322677Z ##[endgroup]
+2026-12-14T03:09:45.4497873Z ##[group]Run python -m pip install --upgrade pip
+2026-12-14T03:09:45.4499283Z [36;1mpython -m pip install --upgrade pip[0m
+2026-12-14T03:09:45.4500627Z [36;1mpython -m pip install -r configs/requirements_wave1a.lock[0m
+2026-12-14T03:09:45.4501909Z [36;1mpython -m pip install -e .[0m
+2026-12-14T03:09:45.4560338Z shell: /usr/bin/bash -e {0}
+2026-12-14T03:09:45.4561206Z env:
+2026-12-14T03:09:45.4562095Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:45.4563628Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-14T03:09:45.4564807Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:45.4565706Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:45.4566717Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:45.4567701Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-14T03:09:45.4568579Z ##[endgroup]
+2026-12-14T03:09:45.9691579Z Requirement already satisfied: pip in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (26.3)
+2026-12-14T03:09:46.0919514Z Collecting pip
+2026-12-14T03:09:46.1492447Z   Downloading pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+2026-12-14T03:09:46.1647320Z Downloading pip-26.3.1-py3-none-any.whl (2.0 MB)
+2026-12-14T03:09:46.2336994Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 55.0 MB/s  0:00:00
+2026-12-14T03:09:46.4077005Z Installing collected packages: pip
+2026-12-14T03:09:46.4078124Z   Attempting uninstall: pip
+2026-12-14T03:09:46.4089774Z     Found existing installation: pip 26.3
+2026-12-14T03:09:46.4447974Z     Uninstalling pip-26.3:
+2026-12-14T03:09:46.4490573Z       Successfully uninstalled pip-26.3
+2026-12-14T03:09:47.2101605Z Successfully installed pip-26.3.1
+2026-12-14T03:09:47.5199484Z Collecting attrs==26.1.0 (from -r configs/requirements_wave1a.lock (line 7))
+2026-12-14T03:09:47.5747853Z   Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+2026-12-14T03:09:47.5962269Z Collecting iniconfig==2.3.1 (from -r configs/requirements_wave1a.lock (line 8))
+2026-12-14T03:09:47.6089708Z   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+2026-12-14T03:09:47.6408648Z Collecting jsonschema==4.26.0 (from -r configs/requirements_wave1a.lock (line 9))
+2026-12-14T03:09:47.6538405Z   Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
+2026-12-14T03:09:47.6826034Z Collecting jsonschema-specifications==2025.9.1 (from -r configs/requirements_wave1a.lock (line 10))
+2026-12-14T03:09:47.6980695Z   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+2026-12-14T03:09:47.8622741Z Collecting numpy==2.5.5 (from -r configs/requirements_wave1a.lock (line 11))
+2026-12-14T03:09:47.8752069Z   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+2026-12-14T03:09:47.8984219Z Collecting packaging==26.4 (from -r configs/requirements_wave1a.lock (line 12))
+2026-12-14T03:09:47.9115720Z   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+2026-12-14T03:09:48.0079479Z Collecting pillow==13.0.0 (from -r configs/requirements_wave1a.lock (line 13))
+2026-12-14T03:09:48.0205967Z   Downloading pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+2026-12-14T03:09:48.0434226Z Collecting pluggy==1.7.0 (from -r configs/requirements_wave1a.lock (line 14))
+2026-12-14T03:09:48.0560170Z   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+2026-12-14T03:09:48.0790733Z Collecting Pygments==2.21.0 (from -r configs/requirements_wave1a.lock (line 15))
+2026-12-14T03:09:48.0920367Z   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+2026-12-14T03:09:48.1193233Z Collecting pytest==9.2.0 (from -r configs/requirements_wave1a.lock (line 16))
+2026-12-14T03:09:48.1318725Z   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+2026-12-14T03:09:48.1676763Z Collecting PyYAML==6.0.4 (from -r configs/requirements_wave1a.lock (line 17))
+2026-12-14T03:09:48.1823257Z   Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+2026-12-14T03:09:48.2244878Z Collecting rdkit==2026.9.3 (from -r configs/requirements_wave1a.lock (line 18))
+2026-12-14T03:09:48.2385037Z   Downloading rdkit-2026.9.3-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (3.9 kB)
+2026-12-14T03:09:48.2753923Z Collecting referencing==0.37.0 (from -r configs/requirements_wave1a.lock (line 19))
+2026-12-14T03:09:48.2877542Z   Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+2026-12-14T03:09:48.4503507Z Collecting rpds-py==2026.9.1 (from -r configs/requirements_wave1a.lock (line 20))
+2026-12-14T03:09:48.4633854Z   Downloading rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+2026-12-14T03:09:48.4939926Z Collecting typing_extensions==4.16.0 (from -r configs/requirements_wave1a.lock (line 21))
+2026-12-14T03:09:48.5072939Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-14T03:09:48.5280685Z Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+2026-12-14T03:09:48.5558703Z Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+2026-12-14T03:09:48.5700734Z Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+2026-12-14T03:09:48.5879323Z Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+2026-12-14T03:09:48.6021625Z Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
+2026-12-14T03:09:48.7639707Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 104.6 MB/s  0:00:00
+2026-12-14T03:09:48.7767305Z Downloading packaging-26.4-py3-none-any.whl (140 kB)
+2026-12-14T03:09:48.7913725Z Downloading pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (7.1 MB)
+2026-12-14T03:09:48.8340142Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.1/7.1 MB 167.6 MB/s  0:00:00
+2026-12-14T03:09:48.8463611Z Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+2026-12-14T03:09:48.8602379Z Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+2026-12-14T03:09:48.8811018Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 51.2 MB/s  0:00:00
+2026-12-14T03:09:48.8943567Z Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+2026-12-14T03:09:48.9089632Z Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+2026-12-14T03:09:48.9133010Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 849.2/849.2 kB 202.4 MB/s  0:00:00
+2026-12-14T03:09:48.9281180Z Downloading rdkit-2026.9.3-cp312-cp312-manylinux_2_28_x86_64.whl (29.7 MB)
+2026-12-14T03:09:49.2475125Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 29.7/29.7 MB 92.5 MB/s  0:00:00
+2026-12-14T03:09:49.2602091Z Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+2026-12-14T03:09:49.2913584Z Downloading rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (371 kB)
+2026-12-14T03:09:49.3061688Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-14T03:09:49.3886219Z Installing collected packages: typing_extensions, rpds-py, PyYAML, Pygments, pluggy, pillow, packaging, numpy, iniconfig, attrs, referencing, rdkit, pytest, jsonschema-specifications, jsonschema
+2026-12-14T03:09:52.6250188Z 
+2026-12-14T03:09:52.6263003Z Successfully installed PyYAML-6.0.4 Pygments-2.21.0 attrs-26.1.0 iniconfig-2.3.1 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 numpy-2.5.5 packaging-26.4 pillow-13.0.0 pluggy-1.7.0 pytest-9.2.0 rdkit-2026.9.3 referencing-0.37.0 rpds-py-2026.9.1 typing_extensions-4.16.0
+2026-12-14T03:09:52.8899879Z Obtaining file:///home/runner/work/Latest_entire_Project/Latest_entire_Project/Thesis_Project
+2026-12-14T03:09:52.8910480Z   Installing build dependencies: started
+2026-12-14T03:09:53.4118735Z   Installing build dependencies: finished with status 'done'
+2026-12-14T03:09:53.4123161Z   Checking if build backend supports build_editable: started
+2026-12-14T03:09:53.6227825Z   Checking if build backend supports build_editable: finished with status 'done'
+2026-12-14T03:09:53.6233803Z   Getting requirements to build editable: started
+2026-12-14T03:09:53.8375889Z   Getting requirements to build editable: finished with status 'done'
+2026-12-14T03:09:53.8382673Z   Preparing editable metadata (pyproject.toml): started
+2026-12-14T03:09:53.9558828Z   Preparing editable metadata (pyproject.toml): finished with status 'done'
+2026-12-14T03:09:53.9583433Z Requirement already satisfied: PyYAML>=6.0 in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (from ra-kdp-thesis==0.1.0) (6.0.4)
+2026-12-14T03:09:53.9586016Z Requirement already satisfied: jsonschema>=4.20 in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (from ra-kdp-thesis==0.1.0) (4.26.0)
+2026-12-14T03:09:53.9593150Z Requirement already satisfied: attrs>=22.2.0 in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (from jsonschema>=4.20->ra-kdp-thesis==0.1.0) (26.1.0)
+2026-12-14T03:09:53.9595817Z Requirement already satisfied: jsonschema-specifications>=2023.03.6 in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (from jsonschema>=4.20->ra-kdp-thesis==0.1.0) (2025.9.1)
+2026-12-14T03:09:53.9598213Z Requirement already satisfied: referencing>=0.28.4 in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (from jsonschema>=4.20->ra-kdp-thesis==0.1.0) (0.37.0)
+2026-12-14T03:09:53.9600687Z Requirement already satisfied: rpds-py>=0.25.0 in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (from jsonschema>=4.20->ra-kdp-thesis==0.1.0) (2026.9.1)
+2026-12-14T03:09:53.9620188Z Requirement already satisfied: typing-extensions>=4.4.0 in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (from referencing>=0.28.4->jsonschema>=4.20->ra-kdp-thesis==0.1.0) (4.16.0)
+2026-12-14T03:09:53.9629122Z Building wheels for collected packages: ra-kdp-thesis
+2026-12-14T03:09:53.9634473Z   Building editable for ra-kdp-thesis (pyproject.toml): started
+2026-12-14T03:09:54.1054037Z   Building editable for ra-kdp-thesis (pyproject.toml): finished with status 'done'
+2026-12-14T03:09:54.1058250Z   Created wheel for ra-kdp-thesis: filename=ra_kdp_thesis-0.1.0-0.editable-py3-none-any.whl size=1776 sha256=5555fe6e91064f9336445533a10e4c81610ef8b163d8883bf48daecbf2f1a8f5
+2026-12-14T03:09:54.1059436Z   Stored in directory: /tmp/pip-ephem-wheel-cache-jexsaaty/wheels/81/91/47/a085422e67836de2eb1a9a863a0308c84d1e5b98dc6169758b
+2026-12-14T03:09:54.1073192Z Successfully built ra-kdp-thesis
+2026-12-14T03:09:54.1240010Z Installing collected packages: ra-kdp-thesis
+2026-12-14T03:09:54.1288324Z Successfully installed ra-kdp-thesis-0.1.0
+2026-12-14T03:09:54.1773771Z ##[group]Run python -m pytest -o addopts='' tests/test_chemistry.py tests/test_disease_evidence.py tests/test_common_hashing.py
+2026-12-14T03:09:54.1774371Z [36;1mpython -m pytest -o addopts='' tests/test_chemistry.py tests/test_disease_evidence.py tests/test_common_hashing.py[0m
+2026-12-14T03:09:54.1803883Z shell: /usr/bin/bash -e {0}
+2026-12-14T03:09:54.1804023Z env:
+2026-12-14T03:09:54.1804185Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:54.1804425Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-14T03:09:54.1804662Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:54.1804873Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:54.1805094Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:54.1805309Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-14T03:09:54.1805497Z ##[endgroup]
+2026-12-14T03:09:54.5126075Z ============================= test session starts ==============================
+2026-12-14T03:09:54.5126538Z platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+2026-12-14T03:09:54.5126986Z rootdir: /home/runner/work/Latest_entire_Project/Latest_entire_Project/Thesis_Project
+2026-12-14T03:09:54.5127380Z configfile: pyproject.toml
+2026-12-14T03:09:54.5127596Z collected 93 items
+2026-12-14T03:09:54.5127716Z 
+2026-12-14T03:09:54.7230560Z tests/test_chemistry.py ...............................                  [ 33%]
+2026-12-14T03:09:54.7478673Z tests/test_disease_evidence.py ......................................... [ 77%]
+2026-12-14T03:09:54.7523371Z ........                                                                 [ 86%]
+2026-12-14T03:09:54.7753028Z tests/test_common_hashing.py .............                               [100%]
+2026-12-14T03:09:54.7753370Z 
+2026-12-14T03:09:54.7753518Z ============================== 93 passed in 0.42s ==============================
+2026-12-14T03:09:54.8289580Z Post job cleanup.
+2026-12-14T03:09:54.9463695Z (node:2304) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-14T03:09:54.9464131Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T03:09:54.9584509Z Post job cleanup.
+2026-12-14T03:09:55.0166796Z [command]/usr/bin/git version
+2026-12-14T03:09:55.0210293Z git version 2.56.1
+2026-12-14T03:09:55.0227689Z Temporarily overriding HOME='/home/runner/work/_temp/5aa07a70-d532-4be3-8f69-c1ccc4cd4759' before making global git config changes
+2026-12-14T03:09:55.0228397Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T03:09:55.0231689Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:09:55.0265286Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T03:09:55.0294600Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T03:09:55.0548786Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T03:09:55.0575869Z http.https://github.com/.extraheader
+2026-12-14T03:09:55.0587956Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-14T03:09:55.0626768Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T03:09:55.0879219Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T03:09:55.0907819Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T03:09:55.1275580Z Cleaning up orphan processes
+2026-12-14T03:09:55.1531245Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
+
+================ A5 / Run 49203357133 / Job a5-tests / success ================
+
+﻿2026-12-14T03:09:44.9106114Z Current runner version: '2.338.2'
+2026-12-14T03:09:44.9129844Z ##[group]Runner Image Provisioner
+2026-12-14T03:09:44.9130763Z Hosted Compute Agent
+2026-12-14T03:09:44.9131467Z Version: 20261111.635
+2026-12-14T03:09:44.9132130Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-14T03:09:44.9132893Z Build Date: 2026-11-11T01:49:01Z
+2026-12-14T03:09:44.9133664Z Worker ID: {47e77ed6-073d-45f4-a0b0-53d782f07b4d}
+2026-12-14T03:09:44.9134819Z Region: westus
+2026-12-14T03:09:44.9135442Z Cloud: Azure
+2026-12-14T03:09:44.9136037Z ##[endgroup]
+2026-12-14T03:09:44.9137878Z ##[group]Operating System
+2026-12-14T03:09:44.9138637Z Ubuntu
+2026-12-14T03:09:44.9139208Z 26.04.1
+2026-12-14T03:09:44.9139757Z LTS
+2026-12-14T03:09:44.9140287Z ##[endgroup]
+2026-12-14T03:09:44.9140844Z ##[group]Runner Image
+2026-12-14T03:09:44.9141499Z Image: ubuntu-26.04
+2026-12-14T03:09:44.9142098Z Version: 20261129.15.1
+2026-12-14T03:09:44.9143377Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-14T03:09:44.9145314Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-14T03:09:44.9146356Z ##[endgroup]
+2026-12-14T03:09:44.9147504Z ##[group]GITHUB_TOKEN Permissions
+2026-12-14T03:09:44.9149423Z Contents: read
+2026-12-14T03:09:44.9150048Z Metadata: read
+2026-12-14T03:09:44.9150714Z ##[endgroup]
+2026-12-14T03:09:44.9152786Z Secret source: Actions
+2026-12-14T03:09:44.9153705Z Cache mode: write
+2026-12-14T03:09:44.9154705Z Prepare workflow directory
+2026-12-14T03:09:44.9503036Z Prepare all required actions
+2026-12-14T03:09:44.9576141Z Getting action download info
+2026-12-14T03:09:45.3800476Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-14T03:09:45.5055788Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-14T03:09:45.7119569Z Complete job name: a5-tests
+2026-12-14T03:09:45.8041298Z ##[group]Run actions/checkout@v4
+2026-12-14T03:09:45.8042354Z with:
+2026-12-14T03:09:45.8043002Z   repository: neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:45.8047252Z   token: ***
+2026-12-14T03:09:45.8047808Z   ssh-strict: true
+2026-12-14T03:09:45.8048359Z   ssh-user: git
+2026-12-14T03:09:45.8048909Z   persist-credentials: true
+2026-12-14T03:09:45.8049510Z   clean: true
+2026-12-14T03:09:45.8050057Z   sparse-checkout-cone-mode: true
+2026-12-14T03:09:45.8050693Z   fetch-depth: 1
+2026-12-14T03:09:45.8051217Z   fetch-tags: false
+2026-12-14T03:09:45.8051756Z   show-progress: true
+2026-12-14T03:09:45.8052318Z   lfs: false
+2026-12-14T03:09:45.8052826Z   submodules: false
+2026-12-14T03:09:45.8053370Z   set-safe-directory: true
+2026-12-14T03:09:45.8054091Z   allow-unsafe-pr-checkout: false
+2026-12-14T03:09:45.8055015Z ##[endgroup]
+2026-12-14T03:09:46.1118915Z Syncing repository: neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:46.1121760Z ##[group]Getting Git version info
+2026-12-14T03:09:46.1123705Z Working directory is '/home/runner/work/Latest_entire_Project/Latest_entire_Project'
+2026-12-14T03:09:46.1126092Z [command]/usr/bin/git version
+2026-12-14T03:09:46.1151510Z git version 2.56.1
+2026-12-14T03:09:46.1175239Z ##[endgroup]
+2026-12-14T03:09:46.1190052Z Temporarily overriding HOME='/home/runner/work/_temp/472ec1c5-f424-45b5-90cc-13a21614c237' before making global git config changes
+2026-12-14T03:09:46.1192306Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T03:09:46.1196467Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:09:46.1275314Z Deleting the contents of '/home/runner/work/Latest_entire_Project/Latest_entire_Project'
+2026-12-14T03:09:46.1278452Z ##[group]Initializing the repository
+2026-12-14T03:09:46.1283756Z [command]/usr/bin/git init /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:09:46.1421616Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-14T03:09:46.1424698Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-14T03:09:46.1426118Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-14T03:09:46.1427285Z hint: call:
+2026-12-14T03:09:46.1428206Z hint:
+2026-12-14T03:09:46.1429538Z hint: 	git config --global init.defaultBranch <name>
+2026-12-14T03:09:46.1431188Z hint:
+2026-12-14T03:09:46.1432678Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-14T03:09:46.1435009Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-14T03:09:46.1436625Z hint:
+2026-12-14T03:09:46.1437515Z hint: 	git branch -m <name>
+2026-12-14T03:09:46.1438533Z hint:
+2026-12-14T03:09:46.1439770Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-14T03:09:46.1459738Z Initialized empty Git repository in /home/runner/work/Latest_entire_Project/Latest_entire_Project/.git/
+2026-12-14T03:09:46.1469889Z [command]/usr/bin/git remote add origin https://github.com/neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:46.1541290Z ##[endgroup]
+2026-12-14T03:09:46.1542911Z ##[group]Disabling automatic garbage collection
+2026-12-14T03:09:46.1557622Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-14T03:09:46.1586508Z ##[endgroup]
+2026-12-14T03:09:46.1587512Z ##[group]Setting up auth
+2026-12-14T03:09:46.1594824Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T03:09:46.1630039Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T03:09:46.2175078Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T03:09:46.2214799Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T03:09:46.2501935Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T03:09:46.2537673Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T03:09:46.2807553Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-14T03:09:46.2847898Z ##[endgroup]
+2026-12-14T03:09:46.2849650Z ##[group]Fetching the repository
+2026-12-14T03:09:46.2859915Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +34ee4ebf4a322825fbf4887c4c21b4efe9801374:refs/remotes/pull/1/merge
+2026-12-14T03:09:46.7432293Z From https://github.com/neronjanly-ctrl/Latest_entire_Project
+2026-12-14T03:09:46.7435242Z  * [new ref]         34ee4ebf4a322825fbf4887c4c21b4efe9801374 -> pull/1/merge
+2026-12-14T03:09:46.7440225Z ##[endgroup]
+2026-12-14T03:09:46.7442585Z ##[group]Determining the checkout info
+2026-12-14T03:09:46.7445828Z ##[endgroup]
+2026-12-14T03:09:46.7450292Z [command]/usr/bin/git sparse-checkout disable
+2026-12-14T03:09:46.7511002Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-14T03:09:46.7542647Z ##[group]Checking out the ref
+2026-12-14T03:09:46.7546173Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1/merge
+2026-12-14T03:09:46.7828453Z Note: switching to 'refs/remotes/pull/1/merge'.
+2026-12-14T03:09:46.7829538Z 
+2026-12-14T03:09:46.7830689Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-14T03:09:46.7833527Z changes and commit them, and you can discard any commits you make in this
+2026-12-14T03:09:46.7836532Z state without impacting any branches by switching back to a branch.
+2026-12-14T03:09:46.7837896Z 
+2026-12-14T03:09:46.7838638Z If you want to create a new branch to retain commits you create, you may
+2026-12-14T03:09:46.7840672Z do so (now or later) by using -c with the switch command. Example:
+2026-12-14T03:09:46.7841973Z 
+2026-12-14T03:09:46.7842390Z   git switch -c <new-branch-name>
+2026-12-14T03:09:46.7843073Z 
+2026-12-14T03:09:46.7843546Z Or undo this operation with:
+2026-12-14T03:09:46.7844812Z 
+2026-12-14T03:09:46.7845329Z   git switch -
+2026-12-14T03:09:46.7845997Z 
+2026-12-14T03:09:46.7847001Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-14T03:09:46.7848353Z 
+2026-12-14T03:09:46.7849834Z HEAD is now at 34ee4eb Merge 05337b302636986172815dfd79b7844b51243b26 into 406550d221b3be40d6bffba06a430591fddb1341
+2026-12-14T03:09:46.7855011Z ##[endgroup]
+2026-12-14T03:09:46.7887605Z [command]/usr/bin/git log -1 --format=%H
+2026-12-14T03:09:46.7912760Z 34ee4ebf4a322825fbf4887c4c21b4efe9801374
+2026-12-14T03:09:46.8377730Z ##[group]Run actions/setup-python@v5
+2026-12-14T03:09:46.8379011Z with:
+2026-12-14T03:09:46.8379908Z   python-version: 3.12
+2026-12-14T03:09:46.8380953Z   check-latest: false
+2026-12-14T03:09:46.8391065Z   token: ***
+2026-12-14T03:09:46.8392020Z   update-environment: true
+2026-12-14T03:09:46.8393141Z   allow-prereleases: false
+2026-12-14T03:09:46.8394355Z   freethreaded: false
+2026-12-14T03:09:46.8395339Z ##[endgroup]
+2026-12-14T03:09:46.9848371Z ##[group]Installed versions
+2026-12-14T03:09:46.9954465Z (node:2501) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-14T03:09:46.9959145Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T03:09:46.9962828Z Successfully set up CPython (3.12.16)
+2026-12-14T03:09:46.9966651Z ##[endgroup]
+2026-12-14T03:09:47.0217888Z ##[group]Run python -m pip install --upgrade pip
+2026-12-14T03:09:47.0220382Z [36;1mpython -m pip install --upgrade pip[0m
+2026-12-14T03:09:47.0223079Z [36;1mpython -m pip install -r configs/requirements_wave1a.lock[0m
+2026-12-14T03:09:47.0226037Z [36;1mpython -m pip install --no-deps -e .[0m
+2026-12-14T03:09:47.0358011Z shell: /usr/bin/bash -e {0}
+2026-12-14T03:09:47.0359314Z env:
+2026-12-14T03:09:47.0360440Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:47.0362372Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-14T03:09:47.0364526Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:47.0366236Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:47.0368184Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:09:47.0369920Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-14T03:09:47.0371379Z ##[endgroup]
+2026-12-14T03:09:49.8672147Z Requirement already satisfied: pip in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (26.3)
+2026-12-14T03:09:49.9530463Z Collecting pip
+2026-12-14T03:09:50.0055528Z   Downloading pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+2026-12-14T03:09:50.0258846Z Downloading pip-26.3.1-py3-none-any.whl (2.0 MB)
+2026-12-14T03:09:50.0883285Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 68.0 MB/s  0:00:00
+2026-12-14T03:09:50.3001259Z Installing collected packages: pip
+2026-12-14T03:09:50.3002846Z   Attempting uninstall: pip
+2026-12-14T03:09:50.3033065Z     Found existing installation: pip 26.3
+2026-12-14T03:09:50.3754054Z     Uninstalling pip-26.3:
+2026-12-14T03:09:50.3819510Z       Successfully uninstalled pip-26.3
+2026-12-14T03:09:51.4029588Z Successfully installed pip-26.3.1
+2026-12-14T03:09:51.8080664Z Collecting attrs==26.1.0 (from -r configs/requirements_wave1a.lock (line 7))
+2026-12-14T03:09:51.8563136Z   Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+2026-12-14T03:09:51.8673688Z Collecting iniconfig==2.3.1 (from -r configs/requirements_wave1a.lock (line 8))
+2026-12-14T03:09:51.8816348Z   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+2026-12-14T03:09:51.9001023Z Collecting jsonschema==4.26.0 (from -r configs/requirements_wave1a.lock (line 9))
+2026-12-14T03:09:51.9126216Z   Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
+2026-12-14T03:09:51.9259840Z Collecting jsonschema-specifications==2025.9.1 (from -r configs/requirements_wave1a.lock (line 10))
+2026-12-14T03:09:51.9381835Z   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+2026-12-14T03:09:52.1477188Z Collecting numpy==2.5.5 (from -r configs/requirements_wave1a.lock (line 11))
+2026-12-14T03:09:52.1601755Z   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+2026-12-14T03:09:52.1746404Z Collecting packaging==26.4 (from -r configs/requirements_wave1a.lock (line 12))
+2026-12-14T03:09:52.1867701Z   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+2026-12-14T03:09:52.3422051Z Collecting pillow==13.0.0 (from -r configs/requirements_wave1a.lock (line 13))
+2026-12-14T03:09:52.3550631Z   Downloading pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+2026-12-14T03:09:52.3690161Z Collecting pluggy==1.7.0 (from -r configs/requirements_wave1a.lock (line 14))
+2026-12-14T03:09:52.3813087Z   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+2026-12-14T03:09:52.3982707Z Collecting Pygments==2.21.0 (from -r configs/requirements_wave1a.lock (line 15))
+2026-12-14T03:09:52.4105615Z   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+2026-12-14T03:09:52.4341602Z Collecting pytest==9.2.0 (from -r configs/requirements_wave1a.lock (line 16))
+2026-12-14T03:09:52.4499378Z   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+2026-12-14T03:09:52.4882555Z Collecting PyYAML==6.0.4 (from -r configs/requirements_wave1a.lock (line 17))
+2026-12-14T03:09:52.5008616Z   Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+2026-12-14T03:09:52.5581395Z Collecting rdkit==2026.9.3 (from -r configs/requirements_wave1a.lock (line 18))
+2026-12-14T03:09:52.5724853Z   Downloading rdkit-2026.9.3-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (3.9 kB)
+2026-12-14T03:09:52.5913217Z Collecting referencing==0.37.0 (from -r configs/requirements_wave1a.lock (line 19))
+2026-12-14T03:09:52.6036106Z   Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+2026-12-14T03:09:52.8673353Z Collecting rpds-py==2026.9.1 (from -r configs/requirements_wave1a.lock (line 20))
+2026-12-14T03:09:52.8809619Z   Downloading rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+2026-12-14T03:09:52.8963684Z Collecting typing_extensions==4.16.0 (from -r configs/requirements_wave1a.lock (line 21))
+2026-12-14T03:09:52.9089400Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-14T03:09:52.9348889Z Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+2026-12-14T03:09:52.9602245Z Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+2026-12-14T03:09:52.9749149Z Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+2026-12-14T03:09:52.9919904Z Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+2026-12-14T03:09:53.0153725Z Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
+2026-12-14T03:09:53.1058852Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 197.2 MB/s  0:00:00
+2026-12-14T03:09:53.1185022Z Downloading packaging-26.4-py3-none-any.whl (140 kB)
+2026-12-14T03:09:53.1337064Z Downloading pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (7.1 MB)
+2026-12-14T03:09:53.1584014Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.1/7.1 MB 316.8 MB/s  0:00:00
+2026-12-14T03:09:53.1710955Z Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+2026-12-14T03:09:53.1860605Z Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+2026-12-14T03:09:53.1932556Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 214.5 MB/s  0:00:00
+2026-12-14T03:09:53.2054715Z Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+2026-12-14T03:09:53.2207689Z Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+2026-12-14T03:09:53.2266559Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 849.2/849.2 kB 157.6 MB/s  0:00:00
+2026-12-14T03:09:53.2403020Z Downloading rdkit-2026.9.3-cp312-cp312-manylinux_2_28_x86_64.whl (29.7 MB)
+2026-12-14T03:09:53.4501620Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 29.7/29.7 MB 141.7 MB/s  0:00:00
+2026-12-14T03:09:53.4625360Z Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+2026-12-14T03:09:53.4769673Z Downloading rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (371 kB)
+2026-12-14T03:09:53.4918275Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-14T03:09:53.6237967Z Installing collected packages: typing_extensions, rpds-py, PyYAML, Pygments, pluggy, pillow, packaging, numpy, iniconfig, attrs, referencing, rdkit, pytest, jsonschema-specifications, jsonschema
+2026-12-14T03:09:58.1029085Z 
+2026-12-14T03:09:58.1050577Z Successfully installed PyYAML-6.0.4 Pygments-2.21.0 attrs-26.1.0 iniconfig-2.3.1 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 numpy-2.5.5 packaging-26.4 pillow-13.0.0 pluggy-1.7.0 pytest-9.2.0 rdkit-2026.9.3 referencing-0.37.0 rpds-py-2026.9.1 typing_extensions-4.16.0
+2026-12-14T03:09:58.4841809Z Obtaining file:///home/runner/work/Latest_entire_Project/Latest_entire_Project/Thesis_Project
+2026-12-14T03:09:58.4856938Z   Installing build dependencies: started
+2026-12-14T03:09:59.1653423Z   Installing build dependencies: finished with status 'done'
+2026-12-14T03:09:59.1660209Z   Checking if build backend supports build_editable: started
+2026-12-14T03:09:59.5298017Z   Checking if build backend supports build_editable: finished with status 'done'
+2026-12-14T03:09:59.5305869Z   Getting requirements to build editable: started
+2026-12-14T03:09:59.8648273Z   Getting requirements to build editable: finished with status 'done'
+2026-12-14T03:09:59.8657209Z   Preparing editable metadata (pyproject.toml): started
+2026-12-14T03:10:00.0539764Z   Preparing editable metadata (pyproject.toml): finished with status 'done'
+2026-12-14T03:10:00.0577889Z Building wheels for collected packages: ra-kdp-thesis
+2026-12-14T03:10:00.0585681Z   Building editable for ra-kdp-thesis (pyproject.toml): started
+2026-12-14T03:10:00.2715222Z   Building editable for ra-kdp-thesis (pyproject.toml): finished with status 'done'
+2026-12-14T03:10:00.2721541Z   Created wheel for ra-kdp-thesis: filename=ra_kdp_thesis-0.1.0-0.editable-py3-none-any.whl size=1776 sha256=0d82f932f00401c2ad767a2c25fe08a3436874650a89d106fd1fb0ca128d7573
+2026-12-14T03:10:00.2723390Z   Stored in directory: /tmp/pip-ephem-wheel-cache-m08150rq/wheels/81/91/47/a085422e67836de2eb1a9a863a0308c84d1e5b98dc6169758b
+2026-12-14T03:10:00.2742480Z Successfully built ra-kdp-thesis
+2026-12-14T03:10:00.2913533Z Installing collected packages: ra-kdp-thesis
+2026-12-14T03:10:00.2987247Z Successfully installed ra-kdp-thesis-0.1.0
+2026-12-14T03:10:00.3616069Z ##[group]Run python -m pytest -o addopts='' tests/test_structure_quality_and_dedup.py
+2026-12-14T03:10:00.3616823Z [36;1mpython -m pytest -o addopts='' tests/test_structure_quality_and_dedup.py[0m
+2026-12-14T03:10:00.3652276Z shell: /usr/bin/bash -e {0}
+2026-12-14T03:10:00.3652581Z env:
+2026-12-14T03:10:00.3652902Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:10:00.3653436Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-14T03:10:00.3654112Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:10:00.3654594Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:10:00.3655073Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-14T03:10:00.3655552Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-14T03:10:00.3655956Z ##[endgroup]
+2026-12-14T03:10:00.8920828Z ============================= test session starts ==============================
+2026-12-14T03:10:00.8922195Z platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+2026-12-14T03:10:00.8923586Z rootdir: /home/runner/work/Latest_entire_Project/Latest_entire_Project/Thesis_Project
+2026-12-14T03:10:00.8925238Z configfile: pyproject.toml
+2026-12-14T03:10:00.8925728Z collected 17 items
+2026-12-14T03:10:00.8925945Z 
+2026-12-14T03:10:01.1113390Z tests/test_structure_quality_and_dedup.py .................              [100%]
+2026-12-14T03:10:01.1114186Z 
+2026-12-14T03:10:01.1114436Z ============================== 17 passed in 0.29s ==============================
+2026-12-14T03:10:01.1574664Z Post job cleanup.
+2026-12-14T03:10:01.2861344Z (node:2627) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-14T03:10:01.2862658Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T03:10:01.3082959Z Post job cleanup.
+2026-12-14T03:10:01.4013000Z [command]/usr/bin/git version
+2026-12-14T03:10:01.4061626Z git version 2.56.1
+2026-12-14T03:10:01.4108798Z Temporarily overriding HOME='/home/runner/work/_temp/4a2ab563-94e5-46ce-8fdd-de5ad7520ae5' before making global git config changes
+2026-12-14T03:10:01.4110565Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T03:10:01.4115651Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Latest_entire_Project/Latest_entire_Project
+2026-12-14T03:10:01.4159982Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T03:10:01.4200099Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T03:10:01.4517153Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T03:10:01.4565026Z http.https://github.com/.extraheader
+2026-12-14T03:10:01.4576283Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-14T03:10:01.4612481Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T03:10:01.4935115Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T03:10:01.4996183Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T03:10:01.5449801Z Cleaning up orphan processes
+2026-12-14T03:10:01.5846081Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
