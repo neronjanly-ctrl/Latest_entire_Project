@@ -188,9 +188,14 @@ def build_prequalified_candidates(
         queue = structure_candidate_queues.get(target_id, [])
         if not isinstance(queue, (list, tuple)):
             raise PanelSelectionContractError(f"{target_id} structure queue must be a list")
-        quality_by_pdb = {
-            str(row.get("pdb_id", "")).strip().upper(): row for row in qualified_quality
-        }
+        quality_by_pdb: dict[str, dict[str, Any]] = {}
+        for quality in qualified_quality:
+            pdb_key = str(quality.get("pdb_id", "")).strip().upper()
+            if not pdb_key:
+                raise PanelSelectionContractError(f"{target_id} qualified structure quality row requires pdb_id")
+            if pdb_key in quality_by_pdb:
+                raise PanelSelectionContractError(f"{target_id} has duplicate quality records for PDB {pdb_key}")
+            quality_by_pdb[pdb_key] = quality
         ordered_candidates: list[dict[str, Any]] = []
         seen_pdbs: set[str] = set()
         for raw_candidate in queue:
@@ -208,10 +213,22 @@ def build_prequalified_candidates(
             if quality is None:
                 continue
             item["structure_grade"] = quality["structure_grade"]
-            item.setdefault("covalent_status", quality.get("covalent_status", "NON_COVALENT"))
-            item.setdefault("input_hash", quality.get("input_hash"))
-            item.setdefault("m4_decision_hash", quality.get("m4_decision_hash"))
-            item.setdefault("diversity_status", "DIVERSITY_UNRESOLVED")
+            for field in ("input_hash", "m4_decision_hash"):
+                quality_value = quality.get(field)
+                queue_value = item.get(field)
+                if queue_value and quality_value and queue_value != quality_value:
+                    raise PanelSelectionContractError(
+                        f"{target_id}/{pdb_key} {field} mismatch between structure queue and quality record"
+                    )
+                if not queue_value:
+                    item[field] = quality_value
+            if not item.get("covalent_status"):
+                item["covalent_status"] = quality.get("covalent_status", "NON_COVALENT")
+            if not item.get("diversity_status"):
+                item["diversity_status"] = "DIVERSITY_UNRESOLVED"
+            queue_rank = item.get("queue_rank")
+            if isinstance(queue_rank, bool) or not isinstance(queue_rank, int) or queue_rank < 1:
+                raise PanelSelectionContractError(f"{target_id}/{pdb_key} queue_rank must be a positive integer")
             ordered_candidates.append(item)
         if not ordered_candidates:
             excluded.append({"target_id": target_id, "reason_code": "NO_QUALIFIED_STRUCTURE_IN_REVIEW_SCOPE"})
