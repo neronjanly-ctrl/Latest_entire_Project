@@ -150,3 +150,15 @@ def test_unknown_axis_and_ad_hoc_other_axis_are_rejected():
     }
     with __import__("pytest").raises(AxisMappingContractError, match="axis_id"):
         build_axis_coverage([], [manual], scope_config(), approved_human_reviewer_ids=["PI-001"])
+
+
+
+def test_unsigned_reactome_scope_never_counts_even_with_release_and_pathway_match():
+    config = scope_config()
+    config["human_signoff"] = None
+    result = build_axis_coverage([pathway()], [], config)
+    target = result["targets"]["UP:P11111"]
+    assert target["axis_ids"] == []
+    assert target["coverage_status"] == "PENDING_SOURCE_FREEZE"
+    assert result["source_freeze_ready"] is False
+    assert result["rejected_records"][0]["reason_code"] == "PATHWAY_SCOPE_HUMAN_SIGNOFF_PENDING"
