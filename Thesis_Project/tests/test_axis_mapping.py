@@ -7,6 +7,12 @@ from ra_target_selection.curation import seal_curation_decision
 def scope_config():
     return {
         "reactome_release": "Reactome-2026-12",
+        "human_signoff_required_before_freeze": True,
+        "human_signoff": {
+            "reviewer_id": "PI-001",
+            "signed_at_utc": "2026-12-13T12:00:00Z",
+            "notes": "Frozen test pathway scope.",
+        },
         "allowed_relations": ["DIRECT_PARTICIPANT", "SUPPORTED_UPSTREAM", "SUPPORTED_DOWNSTREAM"],
         "broad_ancestor_blacklist": [{"name": "Immune System", "stable_id": None}],
         "axes": [
