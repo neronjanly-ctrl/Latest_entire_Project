@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ra-kdp.local/schemas/candidate_audit.schema.json",
+  "title": "RA-KDP RA-TS-1.1 Candidate Audit and Funnel Conservation",
+  "type": "object",
+  "required": ["schema_version", "funnel_metrics", "candidate_audit_rows", "candidate_count", "all_funnel_invariants_pass"],
+  "properties": {
+    "schema_version": { "const": "1.1" },
+    "funnel_metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "stage", "n_in", "n_pass", "n_fail", "n_pending_review",
+          "n_blocked_technical", "n_not_evaluated", "n_accounted", "conservation_pass"
+        ],
+        "properties": {
+          "stage": {
+            "enum": [
+              "S1_IDENTITY", "S2_DISEASE", "S3A_CHEMISTRY", "S3A_STRUCTURE",
+              "S3B_FUNCTION", "S3B_REDUNDANCY", "S3B_PANEL", "S3C_PRODUCTION"
+            ]
+          },
+          "n_in": { "type": "integer", "minimum": 0 },
+          "n_pass": { "type": "integer", "minimum": 0 },
+          "n_fail": { "type": "integer", "minimum": 0 },
+          "n_pending_review": { "type": "integer", "minimum": 0 },
+          "n_blocked_technical": { "type": "integer", "minimum": 0 },
+          "n_not_evaluated": { "type": "integer", "minimum": 0 },
+          "n_accounted": { "type": "integer", "minimum": 0 },
+          "conservation_pass": { "const": true }
+        },
+        "additionalProperties": false
+      }
+    },
+    "candidate_audit_rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "target_id", "identity_status", "disease_status", "chemistry_status",
+          "structure_status", "function_status", "redundancy_status", "panel_status",
+          "production_status", "primary_reason_code", "other_reason_codes",
+          "decision_scope", "source_record_locator", "evidence_hash"
+        ],
+        "properties": {
+          "target_id": { "type": "string", "pattern": "^UP:[A-Z0-9]+$" },
+          "identity_status": { "$ref": "#/$defs/stageStatus" },
+          "disease_status": { "$ref": "#/$defs/stageStatus" },
+          "chemistry_status": { "$ref": "#/$defs/stageStatus" },
+          "structure_status": { "$ref": "#/$defs/stageStatus" },
+          "function_status": { "$ref": "#/$defs/stageStatus" },
+          "redundancy_status": { "$ref": "#/$defs/stageStatus" },
+          "panel_status": { "$ref": "#/$defs/stageStatus" },
+          "production_status": { "$ref": "#/$defs/stageStatus" },
+          "primary_reason_code": { "type": "string" },
+          "other_reason_codes": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+          "decision_scope": { "type": "string" },
+          "source_record_locator": { "type": "string" },
+          "evidence_hash": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "candidate_count": { "type": "integer", "minimum": 0 },
+    "all_funnel_invariants_pass": { "type": "boolean" }
+  },
+  "$defs": {
+    "stageStatus": {
+      "enum": ["PASS", "FAIL", "PENDING_REVIEW", "BLOCKED_TECHNICAL", "NOT_EVALUATED"]
+    }
+  },
+  "additionalProperties": false
+}
