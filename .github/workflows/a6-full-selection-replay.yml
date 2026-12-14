@@ -16,6 +16,11 @@ on:
       - Thesis_Project/tests/test_axis_mapping.py
       - Thesis_Project/tests/test_redundancy.py
       - Thesis_Project/schemas/selected_structure_plan.schema.json
+      - Thesis_Project/schemas/panel_selection_result.schema.json
+      - Thesis_Project/schemas/candidate_audit.schema.json
+      - Thesis_Project/schemas/redundancy_decisions.schema.json
+      - Thesis_Project/schemas/offline_replay_snapshot.schema.json
+      - Thesis_Project/schemas/pathway_scope.schema.json
       - .github/workflows/a6-full-selection-replay.yml
   pull_request:
     branches:
@@ -32,6 +37,11 @@ on:
       - Thesis_Project/tests/test_axis_mapping.py
       - Thesis_Project/tests/test_redundancy.py
       - Thesis_Project/schemas/selected_structure_plan.schema.json
+      - Thesis_Project/schemas/panel_selection_result.schema.json
+      - Thesis_Project/schemas/candidate_audit.schema.json
+      - Thesis_Project/schemas/redundancy_decisions.schema.json
+      - Thesis_Project/schemas/offline_replay_snapshot.schema.json
+      - Thesis_Project/schemas/pathway_scope.schema.json
       - .github/workflows/a6-full-selection-replay.yml
   workflow_dispatch:
 
