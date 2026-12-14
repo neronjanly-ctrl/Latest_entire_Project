@@ -366,3 +366,25 @@ The unmodified GitHub Actions job logs for A3, A4 and A5 are included in `04_A3_
 - “Workflow success” means the workflow job completed successfully; it does not establish that tests are sufficient or that the scientific method is correct.
 - GitHub Compare API reports all changed files as additions except `Thesis_Project/pyproject.toml` (modified +4/-0); there are no deletion lines in this range.
 - The actual raw unified diffs are supplied in the three adjacent `.diff` files. Patch completeness was checked against the Compare API per-file additions/deletions before packaging.
+
+
+## 7. Follow-up split export (A3/A4)
+
+The four separately requested source/test Diff files were added after the initial consolidated export:
+
+| File | Source path | Lines | Characters | GitHub Compare additions/deletions |
+|---|---|---:|---:|---:|
+| `02_diff_a3_src.txt` | `src/ra_target_selection/disease_evidence.py` | 1,500 | 69,251 | +1,486 / -0 |
+| `03_diff_a3_tests.txt` | `tests/test_disease_evidence.py` | 852 | 35,053 | +838 / -0 |
+| `04_diff_a4_src.txt` | `src/ra_target_selection/chemistry.py` | 1,470 | 60,555 | +1,456 / -0 |
+| `05_diff_a4_tests.txt` | `tests/test_chemistry.py` | 517 | 22,670 | +503 / -0 |
+
+All four are below the requested 2,200-line / 120,000-byte per-file ceiling. The line counts above include the evidence header and patch framing. Each embedded GitHub Compare patch was checked so its added/deleted line counts exactly match the API file statistics.
+
+### JUnit artifact check
+
+GitHub Actions artifact listings for A3 Run `49203357085`, A4 Run `49203357025`, and A5 Run `49203357133` returned **zero artifacts**. Therefore no original JUnit XML is available from these runs. The raw pytest/job logs are retained; no synthetic JUnit XML has been generated or represented as original evidence.
+
+### Native `git log --reverse --stat` limitation
+
+The commit chain and per-file compare statistics are available from GitHub. The exact native command output `git log --reverse --stat ec6501b..05337b302636` has not been executed in a local Git clone in this evidence-generation environment. Do not label the API-derived summary as native Git output. To close this exact requirement, execute that command in a Git clone containing the audited refs, or retrieve per-commit GitHub commit metadata and label it as API-derived per-commit statistics.
