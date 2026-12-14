@@ -326,9 +326,19 @@ def revise_panel_after_production(
         raise PanelSelectionContractError("initial_selection.selected must be a list")
     initial_ids = {row["target_id"] for row in initial_rows}
     unknown_status = set(production_status_by_target).difference(initial_ids)
+    missing_status = initial_ids.difference(production_status_by_target)
     if unknown_status:
         raise PanelSelectionContractError(
             "Production statuses reference targets outside the initial panel: " + ", ".join(sorted(unknown_status))
+        )
+    if missing_status:
+        raise PanelSelectionContractError(
+            "Every initial panel target requires an explicit production status: " + ", ".join(sorted(missing_status))
+        )
+    missing_candidates = initial_ids.difference(by_id)
+    if missing_candidates:
+        raise PanelSelectionContractError(
+            "Initial panel targets are missing from all_prequalified_candidates: " + ", ".join(sorted(missing_candidates))
         )
     allowed_statuses = {"PASS", "FAIL", "PENDING_REVIEW", "BLOCKED_TECHNICAL"}
     if any(value not in allowed_statuses for value in production_status_by_target.values()):
@@ -472,11 +482,14 @@ def run_sensitivity_analysis(
                 joint_candidates.append({
                     **row,
                     "n_active_unique_fp_ready": counts[target_id],
+                    "active_scaffold_count": _nonnegative_int(
+                        row.get("active_scaffold_count"), "active_scaffold_count", target_id
+                    ),
                 })
             joint_ids = {str(row["target_id"]) for row in joint_candidates}
-            if previous_chemistry_set is not None and not chemistry_eligible.issuperset(previous_chemistry_set):
+            if previous_chemistry_set is not None and not previous_chemistry_set.issuperset(chemistry_eligible):
                 raise PanelSelectionContractError(f"{mode} chemistry nesting failure at threshold {threshold}")
-            if previous_joint_set is not None and not previous_joint_set.issubset(joint_ids):
+            if previous_joint_set is not None and not joint_ids.issubset(previous_joint_set):
                 raise PanelSelectionContractError(f"{mode} joint eligibility nesting failure at threshold {threshold}")
             previous_chemistry_set = chemistry_eligible
             previous_joint_set = joint_ids
