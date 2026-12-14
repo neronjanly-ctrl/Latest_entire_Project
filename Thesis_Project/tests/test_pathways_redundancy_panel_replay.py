@@ -252,8 +252,12 @@ def test_offline_replay_reconstructs_members_trace_audit_and_plan_hash():
     snapshot["expected"] = {
         "selected_target_ids": first["panel_result"]["selected_target_ids"],
         "redundancy_removed_target_ids": first["redundancy_result"]["removed_target_ids"],
+        "candidate_set_sha256": first["hashes"]["candidate_set_sha256"],
         "selection_trace_sha256": first["hashes"]["selection_trace_sha256"],
         "candidate_audit_sha256": first["hashes"]["candidate_audit_sha256"],
+        "funnel_metrics_sha256": first["hashes"]["funnel_metrics_sha256"],
+        "pathway_membership_sha256": first["hashes"]["pathway_membership_sha256"],
+        "redundancy_decisions_sha256": first["hashes"]["redundancy_decisions_sha256"],
         "plan_sha256": first["hashes"]["plan_sha256"],
     }
     replayed = run_offline_replay(snapshot, offline=True)
