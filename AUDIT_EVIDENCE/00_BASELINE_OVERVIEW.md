@@ -334,25 +334,33 @@ added    + 249 -   0  Thesis_Project/tests/test_task_union.py
 
 ## 4. Ticket file ownership from actual changed paths
 
-### A3 — 3 files
+### A3 — 3 ticket-owned files
 - `.github/workflows/a3-disease-evidence.yml`
 - `Thesis_Project/src/ra_target_selection/disease_evidence.py`
 - `Thesis_Project/tests/test_disease_evidence.py`
+
+A3 imports the shared curation-signature helper `ra_target_selection.curation`; its full patch is supplied separately as `01A_A3_A5_SHARED_CURATION.diff`.
 
 ### A4 — 3 files
 - `.github/workflows/a4-chemistry.yml`
 - `Thesis_Project/src/ra_target_selection/chemistry.py`
 - `Thesis_Project/tests/test_chemistry.py`
 
-### A5 — 4 files
+### A5 — 4 ticket-owned files
 - `.github/workflows/a5-structure-quality.yml`
 - `Thesis_Project/src/ra_target_selection/structure_candidates.py`
 - `Thesis_Project/src/ra_target_selection/structure_quality.py`
 - `Thesis_Project/tests/test_structure_quality_and_dedup.py`
 
+A5 also imports the same shared curation-signature helper; see `01A_A3_A5_SHARED_CURATION.diff`.
+
 **Schema/Config finding:** no A3-, A4-, or A5-owned Schema/Config files appear in the actual changed-path set. This package does not invent Schema/Config changes for those tickets. Shared files and A6 schemas are listed separately in the compare inventory and must be assigned to their owning ticket during the second audit pass.
 
-## 5. Scope caveats
+## 5. Original CI test output
+
+The unmodified GitHub Actions job logs for A3, A4 and A5 are included in `04_A3_A4_A5_CI_RAW_OUTPUT.txt` (Run IDs 49203357085, 49203357025 and 49203357133 respectively).
+
+## 6. Scope caveats
 
 - This is an evidence inventory, not a PASS judgment on A3/A4/A5.
 - “Workflow success” means the workflow job completed successfully; it does not establish that tests are sufficient or that the scientific method is correct.
