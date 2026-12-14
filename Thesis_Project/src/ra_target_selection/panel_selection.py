@@ -1,0 +1,613 @@
+"""Deterministic two-stage <=200 target panel, plan signing, fallback and sensitivity (RA-TS-1.1 §8-§9)."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import Any
+
+from common.hashing import compute_plan_sha256, validate_structure_plan
+from ra_target_selection.config import ensure_writable_runtime_dir
+from ra_target_selection.errors import ReadOnlyBoundaryError
+
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+_AXIS_IDS = {f"A0{i}" for i in range(1, 8)}
+_TARGET_ID_RE = re.compile(r"^UP:([A-Z0-9]+)$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_RANKING_KEY_NAMES = (
+    "disease_grade_d1_before_d2",
+    "structure_grade_q1_before_q2",
+    "verified_increment_true_first",
+    "distinct_supported_axes_desc",
+    "active_scaffold_count_desc",
+    "n_active_unique_fp_ready_desc",
+    "target_id_asc",
+)
+
+
+class PanelSelectionContractError(ValueError):
+    """Raised when E_pre/E_nr, panel selection, sensitivity or plan inputs violate RA-TS-1.1."""
+
+
+def _nonnegative_int(value: Any, field: str, target_id: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise PanelSelectionContractError(f"{target_id}.{field} must be a non-negative integer")
+    return value
+
+
+def _normalize_candidate(raw: Mapping[str, Any]) -> dict[str, Any]:
+    if not isinstance(raw, Mapping):
+        raise PanelSelectionContractError("Each E_nr candidate must be a mapping")
+    row = dict(raw)
+    target_id = row.get("target_id")
+    if not isinstance(target_id, str) or not _TARGET_ID_RE.fullmatch(target_id):
+        raise PanelSelectionContractError("target_id must use canonical UP:<UniProt accession> format")
+    if row.get("disease_grade") not in {"D1", "D2"}:
+        raise PanelSelectionContractError(f"{target_id}.disease_grade must be D1 or D2")
+    if row.get("structure_grade") not in {"Q1", "Q2"}:
+        raise PanelSelectionContractError(f"{target_id}.structure_grade must be Q1 or Q2")
+    axes = row.get("axis_ids")
+    if not isinstance(axes, (list, tuple)) or not axes:
+        raise PanelSelectionContractError(f"{target_id}.axis_ids must contain at least one frozen axis")
+    if any(axis not in _AXIS_IDS for axis in axes) or len(axes) != len(set(axes)):
+        raise PanelSelectionContractError(f"{target_id}.axis_ids must be unique members of A01..A07")
+    increment = row.get("verified_increment", False)
+    if not isinstance(increment, bool):
+        raise PanelSelectionContractError(f"{target_id}.verified_increment must be boolean")
+    row["verified_increment"] = increment
+    row["axis_ids"] = sorted(axes)
+    row["distinct_supported_axes"] = len(row["axis_ids"])
+    row["active_scaffold_count"] = _nonnegative_int(
+        row.get("active_scaffold_count"), "active_scaffold_count", target_id
+    )
+    row["n_active_unique_fp_ready"] = _nonnegative_int(
+        row.get("n_active_unique_fp_ready"), "n_active_unique_fp_ready", target_id
+    )
+    if "eligible" in row and row["eligible"] is not True:
+        raise PanelSelectionContractError(f"{target_id} is not an E_pre eligible candidate")
+    return row
+
+
+def _ranking_key(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    return (
+        0 if row["disease_grade"] == "D1" else 1,
+        0 if row["structure_grade"] == "Q1" else 1,
+        0 if row["verified_increment"] else 1,
+        -int(row["distinct_supported_axes"]),
+        -int(row["active_scaffold_count"]),
+        -int(row["n_active_unique_fp_ready"]),
+        str(row["target_id"]),
+    )
+
+
+def _candidate_set_hash(rows: Iterable[Mapping[str, Any]]) -> str:
+    import hashlib
+
+    stable = [
+        {
+            "target_id": row["target_id"],
+            "disease_grade": row["disease_grade"],
+            "structure_grade": row["structure_grade"],
+            "verified_increment": row["verified_increment"],
+            "axis_ids": row["axis_ids"],
+            "active_scaffold_count": row["active_scaffold_count"],
+            "n_active_unique_fp_ready": row["n_active_unique_fp_ready"],
+        }
+        for row in sorted(rows, key=lambda item: str(item["target_id"]))
+    ]
+    return hashlib.sha256(
+        json.dumps(stable, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    ).hexdigest()
+
+
+def select_panel(
+    candidates: Iterable[Mapping[str, Any]],
+    *,
+    max_core_targets: int = 200,
+    initial_covered_axes: Iterable[str] = (),
+    coverable_axes_in_e_pre: Iterable[str] | None = None,
+) -> dict[str, Any]:
+    """Run coverage-first then supplemental deterministic selection; never invent an axis or score."""
+    if isinstance(max_core_targets, bool) or not isinstance(max_core_targets, int) or not 0 <= max_core_targets <= 200:
+        raise PanelSelectionContractError("max_core_targets must be an integer in [0, 200]")
+    rows = [_normalize_candidate(row) for row in candidates]
+    target_ids = [row["target_id"] for row in rows]
+    if len(target_ids) != len(set(target_ids)):
+        raise PanelSelectionContractError("E_nr target_id values must be unique")
+    rows.sort(key=lambda row: row["target_id"])
+    initial_axes = set(initial_covered_axes)
+    if not initial_axes.issubset(_AXIS_IDS):
+        raise PanelSelectionContractError("initial_covered_axes must be within A01..A07")
+    if coverable_axes_in_e_pre is None:
+        coverable_axes = set().union(*(set(row["axis_ids"]) for row in rows)) if rows else set()
+    else:
+        coverable_axes = set(coverable_axes_in_e_pre)
+        if not coverable_axes.issubset(_AXIS_IDS):
+            raise PanelSelectionContractError("coverable_axes_in_e_pre must be within A01..A07")
+    set_hash = _candidate_set_hash(rows)
+    remaining = {row["target_id"]: row for row in rows}
+    selected: list[dict[str, Any]] = []
+    trace: list[dict[str, Any]] = []
+    covered = set(initial_axes)
+    coverage_stage_target_ids: list[str] = []
+
+    while len(selected) < max_core_targets:
+        axis_counts = {
+            axis_id: sum(axis_id in row["axis_ids"] for row in remaining.values())
+            for axis_id in coverable_axes.difference(covered)
+        }
+        available_axes = [axis for axis, count in axis_counts.items() if count > 0]
+        if not available_axes:
+            break
+        axis_id = min(available_axes, key=lambda axis: (axis_counts[axis], axis))
+        axis_candidates = [
+            row for row in remaining.values() if axis_id in row["axis_ids"]
+        ]
+        chosen = min(axis_candidates, key=_ranking_key)
+        before = sorted(covered)
+        covered.update(chosen["axis_ids"])
+        selected_row = dict(chosen)
+        selected_row["selection_rank"] = len(selected) + 1
+        selected_row["selection_reason"] = f"COVERAGE_STAGE:{axis_id}"
+        selected.append(selected_row)
+        coverage_stage_target_ids.append(chosen["target_id"])
+        trace.append({
+            "event": "SELECTED_COVERAGE",
+            "candidate_set_sha256": set_hash,
+            "axis_id": axis_id,
+            "axis_candidate_count": axis_counts[axis_id],
+            "covered_axes_before": before,
+            "covered_axes_after": sorted(covered),
+            "target_id": chosen["target_id"],
+            "selection_rank": len(selected),
+            "ranking_key": list(_ranking_key(chosen)),
+            "reason_code": "RARE_COVERABLE_AXIS_REPRESENTATIVE",
+        })
+        del remaining[chosen["target_id"]]
+
+    supplemental_order = sorted(remaining.values(), key=_ranking_key)
+    for chosen in supplemental_order:
+        if len(selected) >= max_core_targets:
+            break
+        selected_row = dict(chosen)
+        selected_row["selection_rank"] = len(selected) + 1
+        selected_row["selection_reason"] = "SUPPLEMENTAL_STAGE:FIXED_SEVEN_KEY_RANKING"
+        before = sorted(covered)
+        covered.update(chosen["axis_ids"])
+        selected.append(selected_row)
+        trace.append({
+            "event": "SELECTED_SUPPLEMENT",
+            "candidate_set_sha256": set_hash,
+            "covered_axes_before": before,
+            "covered_axes_after": sorted(covered),
+            "target_id": chosen["target_id"],
+            "selection_rank": len(selected),
+            "ranking_key": list(_ranking_key(chosen)),
+            "reason_code": "FIXED_SEVEN_KEY_RANKING",
+        })
+
+    selected_ids = {row["target_id"] for row in selected}
+    capacity_limited = sorted(set(target_ids).difference(selected_ids))
+    dispositions = {
+        target_id: (
+            "SELECTED" if target_id in selected_ids else "CAPACITY_LIMIT"
+        )
+        for target_id in sorted(target_ids)
+    }
+    return {
+        "schema_version": "1.1",
+        "selection_status": "COMPLETED",
+        "max_core_targets": max_core_targets,
+        "e_nr_count": len(rows),
+        "selected_count": len(selected),
+        "selected_target_ids": [row["target_id"] for row in selected],
+        "coverage_stage_target_ids": coverage_stage_target_ids,
+        "supplemental_stage_target_ids": [
+            row["target_id"] for row in selected if row["selection_reason"].startswith("SUPPLEMENTAL")
+        ],
+        "capacity_limited_target_ids": capacity_limited,
+        "candidate_dispositions": dispositions,
+        "candidate_set_sha256": set_hash,
+        "coverable_axes_in_e_pre": sorted(coverable_axes),
+        "core_covered_axes": sorted(covered.intersection(coverable_axes)),
+        "core_axis_coverage": len(covered.intersection(coverable_axes)) / 7,
+        "selection_axis_coverage": (
+            len(covered.intersection(coverable_axes)) / len(coverable_axes)
+            if coverable_axes else "NA"
+        ),
+        "selected": selected,
+        "trace": trace,
+        "ranking_key_names": list(_RANKING_KEY_NAMES),
+        "random_seed_used": False,
+    }
+
+
+def build_selected_structure_plan(
+    selection_result: Mapping[str, Any],
+    *,
+    run_id: str,
+    created_at_utc: str,
+    config_sha256: str,
+    schema_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Build and validate the frozen S3B -> S3C structure plan using the shared canonical hash."""
+    if not isinstance(run_id, str) or not run_id.strip():
+        raise PanelSelectionContractError("run_id must be non-empty")
+    if not isinstance(created_at_utc, str) or not created_at_utc.strip():
+        raise PanelSelectionContractError("created_at_utc must be non-empty")
+    if not isinstance(config_sha256, str) or not _SHA256_RE.fullmatch(config_sha256):
+        raise PanelSelectionContractError("config_sha256 must be a lowercase SHA-256 digest")
+    selected = selection_result.get("selected")
+    if not isinstance(selected, list):
+        raise PanelSelectionContractError("selection_result.selected must be a list")
+    targets = []
+    for row in selected:
+        target_id = row["target_id"]
+        match = _TARGET_ID_RE.fullmatch(target_id)
+        if match is None:
+            raise PanelSelectionContractError(f"Invalid target_id in selected panel: {target_id!r}")
+        uniprot_id = row.get("uniprot_id") or match.group(1)
+        gene_symbol = row.get("gene_symbol") or row.get("target_label")
+        target_label = row.get("target_label") or gene_symbol
+        if not isinstance(gene_symbol, str) or not gene_symbol.strip():
+            raise PanelSelectionContractError(f"{target_id} requires a gene_symbol for selected_targets.txt")
+        if not isinstance(target_label, str) or not target_label.strip():
+            raise PanelSelectionContractError(f"{target_id} requires target_label")
+        candidates = row.get("ordered_candidates")
+        if not isinstance(candidates, list) or not candidates:
+            raise PanelSelectionContractError(f"{target_id} requires at least one ordered structure candidate")
+        normalized_candidates = []
+        seen_pdb_ids: set[str] = set()
+        for index, candidate in enumerate(sorted(candidates, key=lambda item: int(item.get("queue_rank", 0)))):
+            if not isinstance(candidate, Mapping):
+                raise PanelSelectionContractError(f"{target_id}.ordered_candidates[{index}] must be a mapping")
+            item = dict(candidate)
+            required = (
+                "queue_rank", "pdb_id", "input_hash", "target_chain_ids",
+                "ligand_instance_locator", "site_type", "covalent_status",
+                "structure_grade", "m4_decision_hash", "diversity_status",
+            )
+            missing = [field for field in required if field not in item]
+            if missing:
+                raise PanelSelectionContractError(
+                    f"{target_id}.ordered_candidates[{index}] missing: {', '.join(missing)}"
+                )
+            pdb_key = str(item["pdb_id"]).strip().upper()
+            if pdb_key in seen_pdb_ids:
+                raise PanelSelectionContractError(f"{target_id} has duplicate pdb_id {pdb_key}")
+            seen_pdb_ids.add(pdb_key)
+            normalized_candidates.append({field: item[field] for field in required})
+        targets.append({
+            "target_id": target_id,
+            "uniprot_id": uniprot_id,
+            "target_label": target_label,
+            "selection_rank": int(row["selection_rank"]),
+            "axis_ids": sorted(set(row["axis_ids"])),
+            "max_models": 3,
+            "ordered_candidates": normalized_candidates,
+        })
+    targets.sort(key=lambda item: item["selection_rank"])
+    plan: dict[str, Any] = {
+        "schema_version": "1.1",
+        "protocol_version": "RA-TS-1.1",
+        "run_id": run_id,
+        "created_at_utc": created_at_utc,
+        "config_sha256": config_sha256,
+        "targets": targets,
+    }
+    plan["plan_sha256"] = compute_plan_sha256(plan)
+    resolved_schema = (
+        Path(schema_path) if schema_path is not None
+        else _REPOSITORY_ROOT / "schemas" / "selected_structure_plan.schema.json"
+    )
+    validate_structure_plan(plan, resolved_schema)
+    return plan
+
+
+def revise_panel_after_production(
+    all_prequalified_candidates: Iterable[Mapping[str, Any]],
+    initial_selection: Mapping[str, Any],
+    production_status_by_target: Mapping[str, str],
+    redundancy_result: Mapping[str, Any],
+    *,
+    max_core_targets: int = 200,
+) -> dict[str, Any]:
+    """Lock successful/pending selections and deterministically refill failed representatives' vacancies."""
+    all_rows = [_normalize_candidate(row) for row in all_prequalified_candidates]
+    by_id = {row["target_id"]: row for row in all_rows}
+    if len(by_id) != len(all_rows):
+        raise PanelSelectionContractError("all_prequalified_candidates contains duplicate target_id")
+    initial_rows = initial_selection.get("selected")
+    if not isinstance(initial_rows, list):
+        raise PanelSelectionContractError("initial_selection.selected must be a list")
+    initial_ids = {row["target_id"] for row in initial_rows}
+    unknown_status = set(production_status_by_target).difference(initial_ids)
+    if unknown_status:
+        raise PanelSelectionContractError(
+            "Production statuses reference targets outside the initial panel: " + ", ".join(sorted(unknown_status))
+        )
+    allowed_statuses = {"PASS", "FAIL", "PENDING_REVIEW", "BLOCKED_TECHNICAL"}
+    if any(value not in allowed_statuses for value in production_status_by_target.values()):
+        raise PanelSelectionContractError("Production status must be PASS/FAIL/PENDING_REVIEW/BLOCKED_TECHNICAL")
+
+    locked_ids = sorted(
+        target_id for target_id in initial_ids
+        if production_status_by_target.get(target_id) == "PASS"
+    )
+    pending_ids = sorted(
+        target_id for target_id in initial_ids
+        if production_status_by_target.get(target_id) in {"PENDING_REVIEW", "BLOCKED_TECHNICAL"}
+    )
+    failed_ids = sorted(
+        target_id for target_id in initial_ids
+        if production_status_by_target.get(target_id) == "FAIL"
+    )
+    removed_map = redundancy_result.get("representative_by_removed_target", {})
+    if not isinstance(removed_map, Mapping):
+        raise PanelSelectionContractError("redundancy_result.representative_by_removed_target must be a mapping")
+    reenabled_ids = sorted(
+        target_id for target_id, representative in removed_map.items()
+        if representative in failed_ids and target_id in by_id
+    )
+    removed_ids = set(redundancy_result.get("removed_target_ids", []))
+    reserved_ids = set(locked_ids) | set(pending_ids) | set(failed_ids)
+    pool = [
+        row for row in all_rows
+        if row["target_id"] not in reserved_ids
+        and (
+            row["target_id"] not in removed_ids
+            or row["target_id"] in reenabled_ids
+        )
+    ]
+    locked_axes = set().union(
+        *(set(by_id[target_id]["axis_ids"]) for target_id in locked_ids + pending_ids)
+    ) if locked_ids or pending_ids else set()
+    remaining_slots = max(0, max_core_targets - len(locked_ids) - len(pending_ids))
+    reselected = select_panel(
+        pool,
+        max_core_targets=remaining_slots,
+        initial_covered_axes=locked_axes,
+        coverable_axes_in_e_pre=set().union(*(set(row["axis_ids"]) for row in all_rows)) if all_rows else set(),
+    )
+    final_ids = locked_ids + pending_ids + reselected["selected_target_ids"]
+    final_rows = []
+    for rank, target_id in enumerate(final_ids, start=1):
+        row = dict(by_id[target_id])
+        row["selection_rank"] = rank
+        row["selection_reason"] = (
+            "LOCKED_PRODUCTION_SUCCESS" if target_id in locked_ids
+            else "PENDING_PRODUCTION_REVIEW" if target_id in pending_ids
+            else "FAILURE_FALLBACK_RESELECTION"
+        )
+        final_rows.append(row)
+    revision_trace = {
+        "revision": 1,
+        "failed_target_ids": failed_ids,
+        "locked_success_target_ids": locked_ids,
+        "pending_target_ids": pending_ids,
+        "reenabled_redundant_candidate_ids": reenabled_ids,
+        "newly_selected_target_ids": reselected["selected_target_ids"],
+        "final_target_ids": final_ids,
+        "selection_trace": reselected["trace"],
+        "reason_code": "PRODUCTION_FAILURE_FALLBACK_WITH_LOCKED_SUCCESSES",
+    }
+    return {
+        "schema_version": "1.1",
+        "revision_status": "PENDING_REVIEW" if pending_ids else "REVISED",
+        "selected_target_ids": final_ids,
+        "selected": final_rows,
+        "failed_target_ids": failed_ids,
+        "locked_success_target_ids": locked_ids,
+        "pending_target_ids": pending_ids,
+        "reenabled_redundant_candidate_ids": reenabled_ids,
+        "panel_revision_trace": revision_trace,
+    }
+
+
+def run_sensitivity_analysis(
+    candidates: Iterable[Mapping[str, Any]],
+    *,
+    max_core_targets: int = 200,
+    thresholds: tuple[int, ...] = (10, 15, 20),
+) -> dict[str, Any]:
+    """Independently reselect 10/15/20 and Ki/Kd-only panels, disclosing unevaluated 10–14 structures."""
+    if thresholds != (10, 15, 20):
+        raise PanelSelectionContractError("Sensitivity thresholds are frozen as (10, 15, 20)")
+    rows = [dict(row) for row in candidates]
+    ids = [row.get("target_id") for row in rows]
+    if len(ids) != len(set(ids)):
+        raise PanelSelectionContractError("Sensitivity candidates must have unique target_id")
+    modes = {
+        "ALL_ENDPOINTS": "n_active_unique_fp_ready",
+        "KI_KD_ONLY": "n_ki_kd_active_unique_fp_ready",
+    }
+    reports: dict[str, Any] = {}
+    output_rows: list[dict[str, Any]] = []
+    for mode, count_field in modes.items():
+        counts: dict[str, int] = {}
+        for row in rows:
+            counts[str(row["target_id"])] = _nonnegative_int(
+                row.get(count_field), count_field, str(row.get("target_id"))
+            )
+        chemistry_sets = {
+            threshold: {target_id for target_id, count in counts.items() if count >= threshold}
+            for threshold in thresholds
+        }
+        if not (
+            chemistry_sets[20].issubset(chemistry_sets[15])
+            and chemistry_sets[15].issubset(chemistry_sets[10])
+        ):
+            raise PanelSelectionContractError(f"{mode} chemistry eligibility violates 10/15/20 nesting")
+
+        mode_report: dict[str, Any] = {}
+        previous_chemistry_set: set[str] | None = None
+        previous_joint_set: set[str] | None = None
+        for threshold in thresholds:
+            chemistry_eligible = chemistry_sets[threshold]
+            joint_candidates: list[dict[str, Any]] = []
+            not_evaluated: list[str] = []
+            structure_failed: list[str] = []
+            for row in rows:
+                target_id = str(row["target_id"])
+                if target_id not in chemistry_eligible:
+                    continue
+                structure_evaluated = row.get("structure_evaluated")
+                if not isinstance(structure_evaluated, bool):
+                    raise PanelSelectionContractError(
+                        f"{target_id}.structure_evaluated must be an explicit boolean"
+                    )
+                if not structure_evaluated:
+                    not_evaluated.append(target_id)
+                    continue
+                if row.get("structure_status") != "PASS" or row.get("structure_grade") not in {"Q1", "Q2"}:
+                    structure_failed.append(target_id)
+                    continue
+                if not row.get("axis_ids"):
+                    structure_failed.append(target_id)
+                    continue
+                joint_candidates.append({
+                    **row,
+                    "n_active_unique_fp_ready": counts[target_id],
+                })
+            joint_ids = {str(row["target_id"]) for row in joint_candidates}
+            if previous_chemistry_set is not None and not chemistry_eligible.issuperset(previous_chemistry_set):
+                raise PanelSelectionContractError(f"{mode} chemistry nesting failure at threshold {threshold}")
+            if previous_joint_set is not None and not previous_joint_set.issubset(joint_ids):
+                raise PanelSelectionContractError(f"{mode} joint eligibility nesting failure at threshold {threshold}")
+            previous_chemistry_set = chemistry_eligible
+            previous_joint_set = joint_ids
+
+            selection = select_panel(
+                joint_candidates,
+                max_core_targets=max_core_targets,
+                coverable_axes_in_e_pre=set().union(
+                    *(set(row["axis_ids"]) for row in joint_candidates)
+                ) if joint_candidates else set(),
+            )
+            mode_report[str(threshold)] = {
+                "chemistry_eligible_target_ids": sorted(chemistry_eligible),
+                "joint_eligible_target_ids": sorted(joint_ids),
+                "structure_not_evaluated_target_ids": sorted(not_evaluated),
+                "structure_failed_or_unmapped_target_ids": sorted(structure_failed),
+                "panel_target_ids": selection["selected_target_ids"],
+                "panel_count": selection["selected_count"],
+                "capacity_limited_target_ids": selection["capacity_limited_target_ids"],
+                "panel_selection_trace": selection["trace"],
+            }
+            for target_id in sorted(counts):
+                output_rows.append({
+                    "mode": mode,
+                    "minimum_active_unique_fp_ready": threshold,
+                    "target_id": target_id,
+                    "chemistry_eligible": target_id in chemistry_eligible,
+                    "joint_eligible": target_id in joint_ids,
+                    "structure_not_evaluated": target_id in not_evaluated,
+                    "panel_selected": target_id in selection["selected_target_ids"],
+                    "selection_rank": (
+                        selection["selected_target_ids"].index(target_id) + 1
+                        if target_id in selection["selected_target_ids"] else None
+                    ),
+                })
+        reports[mode] = mode_report
+
+    return {
+        "schema_version": "1.1",
+        "thresholds": list(thresholds),
+        "modes": reports,
+        "rows": output_rows,
+        "interpretation": (
+            "Chemistry and joint-eligibility sets are nested; each <=200 panel is independently selected "
+            "and is not required to be nested. Targets with 10–14 active compounds and no structure "
+            "assessment are explicitly STRUCTURE_NOT_EVALUATED."
+        ),
+    }
+
+
+def write_panel_outputs(
+    selection_result: Mapping[str, Any],
+    plan: Mapping[str, Any],
+    output_dir: Path | str,
+    *,
+    revision_result: Mapping[str, Any] | None = None,
+    sensitivity_result: Mapping[str, Any] | None = None,
+    repo_root: Path | None = None,
+) -> dict[str, Path]:
+    """Write deterministic S3B handoff artifacts outside all protected repository/history roots."""
+    try:
+        root = ensure_writable_runtime_dir(output_dir, repo_root=repo_root or _REPOSITORY_ROOT)
+    except ReadOnlyBoundaryError as exc:
+        raise PanelSelectionContractError(f"Panel outputs must be outside protected roots: {exc}") from exc
+    root.mkdir(parents=True, exist_ok=True)
+    outputs: dict[str, Path] = {}
+
+    trace_path = root / "panel_selection_trace.jsonl"
+    trace_text = "".join(
+        json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
+        for row in selection_result["trace"]
+    )
+    _atomic_write(trace_path, trace_text.encode("utf-8"))
+    outputs[trace_path.name] = trace_path
+
+    selected_text = "".join(
+        f"{row.get('gene_symbol') or row.get('target_label')}: {row.get('uniprot_id') or row['target_id'][3:]}\n"
+        for row in selection_result["selected"]
+    )
+    targets_path = root / "selected_targets.txt"
+    _atomic_write(targets_path, selected_text.encode("utf-8"))
+    outputs[targets_path.name] = targets_path
+
+    plan_path = root / "selected_structure_plan.json"
+    _atomic_write(plan_path, (json.dumps(plan, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8"))
+    outputs[plan_path.name] = plan_path
+
+    if revision_result is not None:
+        revision_path = root / "panel_revision_trace.jsonl"
+        _atomic_write(
+            revision_path,
+            (json.dumps(revision_result["panel_revision_trace"], ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8"),
+        )
+        outputs[revision_path.name] = revision_path
+
+    if sensitivity_result is not None:
+        sensitivity_path = root / "panel_sensitivity_report.tsv"
+        rows = sensitivity_result["rows"]
+        fields = (
+            "mode", "minimum_active_unique_fp_ready", "target_id",
+            "chemistry_eligible", "joint_eligible", "structure_not_evaluated",
+            "panel_selected", "selection_rank",
+        )
+        import csv
+        from io import StringIO
+
+        stream = StringIO(newline="")
+        writer = csv.DictWriter(stream, fieldnames=fields, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+        _atomic_write(sensitivity_path, stream.getvalue().encode("utf-8"))
+        outputs[sensitivity_path.name] = sensitivity_path
+    return outputs
+
+
+def _atomic_write(path: Path, content: bytes) -> None:
+    fd, temp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(content)
+        os.replace(temp_name, path)
+    except Exception:
+        Path(temp_name).unlink(missing_ok=True)
+        raise
+
+
+__all__ = [
+    "PanelSelectionContractError",
+    "build_selected_structure_plan",
+    "revise_panel_after_production",
+    "run_sensitivity_analysis",
+    "select_panel",
+    "write_panel_outputs",
+]
