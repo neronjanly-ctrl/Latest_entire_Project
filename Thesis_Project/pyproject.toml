@@ -13,6 +13,7 @@ dependencies = [
 ]
 
 [project.scripts]
+ra-target-select = "ra_target_selection.cli:main"
 ra-target-replay = "ra_target_selection.replay:main"
 
 [project.optional-dependencies]
