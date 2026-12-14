@@ -56,6 +56,7 @@ def candidate(
     n_active=20,
     n_ki_kd=20,
     scaffold_count=5,
+    ki_kd_scaffold_count=None,
     structure_evaluated=True,
 ):
     return {
@@ -68,6 +69,10 @@ def candidate(
         "verified_increment": False,
         "axis_ids": list(axes),
         "active_scaffold_count": scaffold_count,
+        "ki_kd_active_scaffold_count": (
+            ki_kd_scaffold_count if ki_kd_scaffold_count is not None
+            else min(scaffold_count, max(1, n_ki_kd))
+        ),
         "n_active_unique_fp_ready": n_active,
         "n_ki_kd_active_unique_fp_ready": n_ki_kd,
         "structure_evaluated": structure_evaluated,
@@ -335,6 +340,7 @@ def test_e_pre_adapter_requires_signed_disease_grade_chemistry_structure_and_axi
             "target_id": "UP:P11111", "stage_status": "PASS",
             "n_activity_records": 40, "n_active_unique": 20,
             "n_active_unique_fp_ready": 20, "active_scaffold_count": 8,
+            "ki_kd_active_scaffold_count": 6,
         }],
         [{
             "target_id": "UP:P11111", "pdb_id": "1ABC",
@@ -435,3 +441,20 @@ def test_earlier_technical_block_is_not_overwritten_by_later_scientific_failure(
         },
     )
     assert result["candidate_audit_rows"][0]["primary_reason_code"] == "SOURCE_UNAVAILABLE"
+
+
+
+def test_ki_kd_only_sensitivity_uses_ki_kd_scaffold_diversity_for_ranking():
+    rows = [
+        candidate(
+            "P11111", axes=("A01",), n_active=20, n_ki_kd=20,
+            scaffold_count=10, ki_kd_scaffold_count=2,
+        ),
+        candidate(
+            "P22222", axes=("A01",), n_active=20, n_ki_kd=20,
+            scaffold_count=5, ki_kd_scaffold_count=8,
+        ),
+    ]
+    result = run_sensitivity_analysis(rows, max_core_targets=1)
+    assert result["modes"]["ALL_ENDPOINTS"]["15"]["panel_target_ids"] == ["UP:P11111"]
+    assert result["modes"]["KI_KD_ONLY"]["15"]["panel_target_ids"] == ["UP:P22222"]
