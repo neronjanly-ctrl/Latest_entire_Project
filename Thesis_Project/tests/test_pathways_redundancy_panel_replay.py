@@ -384,3 +384,54 @@ def test_e_pre_adapter_does_not_promote_provisional_disease_pass_without_human_f
     )
     assert result["e_pre_count"] == 0
     assert result["excluded_candidates"][0]["reason_code"] == "EVIDENCE_REVIEW_PENDING"
+
+
+
+def test_earlier_pending_review_is_not_overwritten_by_later_scientific_failure():
+    result = build_candidate_audit(
+        [{"target_id": "UP:P11111"}],
+        stage_inputs={
+            "S2_DISEASE": ["UP:P11111"],
+            "S3A_CHEMISTRY": ["UP:P11111"],
+        },
+        stage_outcomes={
+            "S2_DISEASE": {
+                "UP:P11111": {
+                    "status": "PENDING_REVIEW",
+                    "reason_codes": ["EVIDENCE_REVIEW_PENDING"],
+                }
+            },
+            "S3A_CHEMISTRY": {
+                "UP:P11111": {
+                    "status": "FAIL",
+                    "reason_codes": ["LIGAND_COUNT_BELOW_THRESHOLD"],
+                }
+            },
+        },
+    )
+    assert result["candidate_audit_rows"][0]["primary_reason_code"] == "EVIDENCE_REVIEW_PENDING"
+
+
+def test_earlier_technical_block_is_not_overwritten_by_later_scientific_failure():
+    result = build_candidate_audit(
+        [{"target_id": "UP:P11111"}],
+        stage_inputs={
+            "S1_IDENTITY": ["UP:P11111"],
+            "S2_DISEASE": ["UP:P11111"],
+        },
+        stage_outcomes={
+            "S1_IDENTITY": {
+                "UP:P11111": {
+                    "status": "BLOCKED_TECHNICAL",
+                    "reason_codes": ["SOURCE_UNAVAILABLE"],
+                }
+            },
+            "S2_DISEASE": {
+                "UP:P11111": {
+                    "status": "FAIL",
+                    "reason_codes": ["RA_EVIDENCE_INSUFFICIENT"],
+                }
+            },
+        },
+    )
+    assert result["candidate_audit_rows"][0]["primary_reason_code"] == "SOURCE_UNAVAILABLE"
