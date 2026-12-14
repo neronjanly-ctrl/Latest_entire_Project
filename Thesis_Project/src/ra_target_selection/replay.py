@@ -270,7 +270,6 @@ def run_offline_replay(
             comparisons["panel_revision_trace_sha256"] = result["hashes"]["panel_revision_trace_sha256"]
         if result["hashes"]["sensitivity_result_sha256"] is not None:
             comparisons["sensitivity_result_sha256"] = result["hashes"]["sensitivity_result_sha256"]
-        }
         differences = []
         for key, actual in comparisons.items():
             if key in expected and expected[key] != actual:
