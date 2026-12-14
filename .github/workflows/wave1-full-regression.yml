@@ -1,0 +1,51 @@
+name: Wave 1A + Wave 1B full offline regression
+
+on:
+  push:
+    branches:
+      - web/ra-kdp-complete
+    paths:
+      - Thesis_Project/src/**
+      - Thesis_Project/tests/**
+      - Thesis_Project/configs/**
+      - Thesis_Project/schemas/**
+      - Thesis_Project/pyproject.toml
+      - .github/workflows/wave1-full-regression.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Thesis_Project/src/**
+      - Thesis_Project/tests/**
+      - Thesis_Project/configs/**
+      - Thesis_Project/schemas/**
+      - Thesis_Project/pyproject.toml
+      - .github/workflows/wave1-full-regression.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-offline-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out canonical repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Thesis_Project/pyproject.toml
+      - name: Install package and test dependencies
+        working-directory: Thesis_Project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Compile all production modules
+        working-directory: Thesis_Project
+        run: python -m compileall -q src
+      - name: Run complete offline test suite
+        working-directory: Thesis_Project
+        run: python -m pytest -o addopts='' tests
