@@ -99,9 +99,6 @@ def build_prequalified_candidates(
     if isinstance(approved_human_reviewer_ids, (str, bytes)):
         raise PanelSelectionContractError("approved_human_reviewer_ids must be an iterable, not a string")
     reviewer_registry = tuple(approved_human_reviewer_ids)
-    unknown_increment_targets = set(increments).difference(s1_candidates if isinstance(s1_candidates, Mapping) else ())
-    # Target membership is checked after S1 indexing; do not consume the input iterable here.
-
     def index_rows(rows: Iterable[Mapping[str, Any]], label: str) -> dict[str, dict[str, Any]]:
         indexed: dict[str, dict[str, Any]] = {}
         for row in rows:
