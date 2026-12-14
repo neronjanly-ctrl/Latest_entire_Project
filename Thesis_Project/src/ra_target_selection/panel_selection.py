@@ -252,6 +252,7 @@ def build_prequalified_candidates(
             "n_active_unique": chemistry_row.get("n_active_unique"),
             "n_active_unique_fp_ready": active_count,
             "active_scaffold_count": chemistry_row.get("active_scaffold_count"),
+            "ki_kd_active_scaffold_count": chemistry_row.get("ki_kd_active_scaffold_count"),
             "structure_grade": best_grade,
             "structure_status": "PASS",
             "axis_ids": axis_ids,
@@ -662,10 +663,21 @@ def run_sensitivity_analysis(
     reports: dict[str, Any] = {}
     output_rows: list[dict[str, Any]] = []
     for mode, count_field in modes.items():
+        scaffold_field = (
+            "ki_kd_active_scaffold_count" if mode == "KI_KD_ONLY"
+            else "active_scaffold_count"
+        )
         counts: dict[str, int] = {}
+        scaffold_counts: dict[str, int] = {}
         for row in rows:
-            counts[str(row["target_id"])] = _nonnegative_int(
-                row.get(count_field), count_field, str(row.get("target_id"))
+            target_id = row.get("target_id")
+            if not isinstance(target_id, str) or not _TARGET_ID_RE.fullmatch(target_id):
+                raise PanelSelectionContractError("Sensitivity candidates require canonical target_id")
+            counts[target_id] = _nonnegative_int(
+                row.get(count_field), count_field, target_id
+            )
+            scaffold_counts[target_id] = _nonnegative_int(
+                row.get(scaffold_field), scaffold_field, target_id
             )
         chemistry_sets = {
             threshold: {target_id for target_id, count in counts.items() if count >= threshold}
@@ -706,9 +718,7 @@ def run_sensitivity_analysis(
                 joint_candidates.append({
                     **row,
                     "n_active_unique_fp_ready": counts[target_id],
-                    "active_scaffold_count": _nonnegative_int(
-                        row.get("active_scaffold_count"), "active_scaffold_count", target_id
-                    ),
+                    "active_scaffold_count": scaffold_counts[target_id],
                 })
             joint_ids = {str(row["target_id"]) for row in joint_candidates}
             if previous_chemistry_set is not None and not previous_chemistry_set.issuperset(chemistry_eligible):
