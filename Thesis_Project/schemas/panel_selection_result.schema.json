@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ra-kdp.local/schemas/panel_selection_result.schema.json",
+  "title": "RA-KDP RA-TS-1.1 Deterministic Panel Selection Result",
+  "type": "object",
+  "required": [
+    "schema_version", "selection_status", "max_core_targets", "e_nr_count",
+    "selected_count", "selected_target_ids", "coverage_stage_target_ids",
+    "supplemental_stage_target_ids", "capacity_limited_target_ids",
+    "candidate_dispositions", "candidate_set_sha256", "coverable_axes_in_e_pre",
+    "core_covered_axes", "core_axis_coverage", "selection_axis_coverage",
+    "selected", "trace", "ranking_key_names", "random_seed_used"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.1" },
+    "selection_status": { "const": "COMPLETED" },
+    "max_core_targets": { "type": "integer", "minimum": 0, "maximum": 200 },
+    "e_nr_count": { "type": "integer", "minimum": 0 },
+    "selected_count": { "type": "integer", "minimum": 0, "maximum": 200 },
+    "selected_target_ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/targetId" } },
+    "coverage_stage_target_ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/targetId" } },
+    "supplemental_stage_target_ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/targetId" } },
+    "capacity_limited_target_ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/targetId" } },
+    "candidate_dispositions": {
+      "type": "object",
+      "additionalProperties": { "enum": ["SELECTED", "CAPACITY_LIMIT"] }
+    },
+    "candidate_set_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "coverable_axes_in_e_pre": { "$ref": "#/$defs/axisIds" },
+    "core_covered_axes": { "$ref": "#/$defs/axisIds" },
+    "core_axis_coverage": { "type": "number", "minimum": 0, "maximum": 1 },
+    "selection_axis_coverage": {
+      "oneOf": [
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "const": "NA" }
+      ]
+    },
+    "selected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["target_id", "selection_rank", "selection_reason", "axis_ids"],
+        "properties": {
+          "target_id": { "$ref": "#/$defs/targetId" },
+          "selection_rank": { "type": "integer", "minimum": 1 },
+          "selection_reason": { "type": "string", "minLength": 1 },
+          "axis_ids": { "$ref": "#/$defs/axisIds" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "trace": { "type": "array", "items": { "type": "object" } },
+    "ranking_key_names": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": { "type": "string" }
+    },
+    "random_seed_used": { "const": false }
+  },
+  "$defs": {
+    "targetId": { "type": "string", "pattern": "^UP:[A-Z0-9]+$" },
+    "axisIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["A01", "A02", "A03", "A04", "A05", "A06", "A07"] }
+    }
+  },
+  "additionalProperties": true
+}
