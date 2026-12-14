@@ -268,7 +268,7 @@ def release_fixture(tmp_path):
     }
     sources = [
         {"source_id": name, "required": True, "status": "SUCCESS_COMPLETE", "release_id": f"{name}-release"}
-        for name in ("opentargets", "gwas_catalog", "europe_pmc", "hgnc", "uniprot", "rcsb", "sifts", "chembl", "reactome")
+        for name in ("opentargets", "gwas_catalog", "europe_pmc", "hgnc", "uniprot", "rcsb", "sifts", "ccd", "chembl", "reactome")
     ]
     production = {
         "UP:P11111": {
