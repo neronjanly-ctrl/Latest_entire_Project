@@ -162,3 +162,12 @@ def test_unsigned_reactome_scope_never_counts_even_with_release_and_pathway_matc
     assert target["coverage_status"] == "PENDING_SOURCE_FREEZE"
     assert result["source_freeze_ready"] is False
     assert result["rejected_records"][0]["reason_code"] == "PATHWAY_SCOPE_HUMAN_SIGNOFF_PENDING"
+
+
+
+def test_missing_inference_or_ortholog_flags_do_not_count_as_verified_pathway_evidence():
+    row = pathway()
+    row.pop("is_inferred")
+    result = build_axis_coverage([row], [], scope_config())
+    assert result["targets"]["UP:P11111"]["axis_ids"] == []
+    assert result["rejected_records"][0]["reason_code"] == "INFERENCE_STATUS_UNKNOWN"
