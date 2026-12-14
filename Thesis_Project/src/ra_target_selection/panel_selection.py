@@ -13,6 +13,7 @@ from typing import Any
 
 from common.hashing import ContractError, compute_plan_sha256, validate_json_schema, validate_structure_plan
 from ra_target_selection.config import ensure_writable_runtime_dir
+from ra_target_selection.curation import CurationSignatureError, validate_curation_decision
 from ra_target_selection.errors import ReadOnlyBoundaryError
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -83,7 +84,8 @@ def build_prequalified_candidates(
     pathway_membership: Mapping[str, Any],
     *,
     min_active_unique_fp_ready: int = 15,
-    verified_increment_by_target: Mapping[str, bool] | None = None,
+    verified_increment_by_target: Mapping[str, Any] | None = None,
+    approved_human_reviewer_ids: Iterable[str] = (),
 ) -> dict[str, Any]:
     """Join the signed S1/S2, A4 chemistry, A5 structure and A6 axis outputs into E_pre."""
     if min_active_unique_fp_ready != 15:
@@ -94,8 +96,11 @@ def build_prequalified_candidates(
     if not isinstance(targets_map, Mapping):
         raise PanelSelectionContractError("pathway_membership.targets must be a mapping")
     increments = verified_increment_by_target or {}
-    if any(not isinstance(value, bool) for value in increments.values()):
-        raise PanelSelectionContractError("verified_increment_by_target values must be explicit booleans")
+    if isinstance(approved_human_reviewer_ids, (str, bytes)):
+        raise PanelSelectionContractError("approved_human_reviewer_ids must be an iterable, not a string")
+    reviewer_registry = tuple(approved_human_reviewer_ids)
+    unknown_increment_targets = set(increments).difference(s1_candidates if isinstance(s1_candidates, Mapping) else ())
+    # Target membership is checked after S1 indexing; do not consume the input iterable here.
 
     def index_rows(rows: Iterable[Mapping[str, Any]], label: str) -> dict[str, dict[str, Any]]:
         indexed: dict[str, dict[str, Any]] = {}
@@ -111,6 +116,11 @@ def build_prequalified_candidates(
         return indexed
 
     s1 = index_rows(s1_candidates, "S1")
+    unknown_increment_targets = set(increments).difference(s1)
+    if unknown_increment_targets:
+        raise PanelSelectionContractError(
+            "Increment reviews reference targets outside S1: " + ", ".join(sorted(unknown_increment_targets))
+        )
     s2 = index_rows(disease_decisions, "S2")
     chemistry = index_rows(chemistry_summary, "A4 chemistry summary")
     quality_by_target: dict[str, list[dict[str, Any]]] = {}
@@ -239,6 +249,55 @@ def build_prequalified_candidates(
         gene_symbol = identity.get("gene_symbol") or identity.get("approved_symbol") or identity.get("target_label")
         uniprot_id = identity.get("uniprot_id") or target_id[3:]
         target_label = identity.get("target_label") or gene_symbol or uniprot_id
+        increment_review = increments.get(target_id)
+        verified_increment = False
+        increment_review_metadata: dict[str, Any] = {}
+        if increment_review is not None:
+            if isinstance(increment_review, bool):
+                if increment_review:
+                    raise PanelSelectionContractError(
+                        f"{target_id} verified_increment=True requires a signed human evidence record"
+                    )
+            elif isinstance(increment_review, Mapping):
+                if not isinstance(increment_review.get("verified"), bool):
+                    raise PanelSelectionContractError(f"{target_id} increment review requires boolean verified")
+                if increment_review["verified"]:
+                    evidence_id = increment_review.get("evidence_id")
+                    evidence_hash = increment_review.get("evidence_hash")
+                    decision = increment_review.get("review_decision")
+                    if not isinstance(evidence_id, str) or not evidence_id.strip():
+                        raise PanelSelectionContractError(f"{target_id} increment review requires evidence_id")
+                    if not isinstance(evidence_hash, str) or not _SHA256_RE.fullmatch(evidence_hash):
+                        raise PanelSelectionContractError(f"{target_id} increment review requires lowercase evidence_hash")
+                    try:
+                        signed = validate_curation_decision(
+                            decision,
+                            expected_evidence_hash=evidence_hash,
+                            approved_human_reviewer_ids=reviewer_registry,
+                        )
+                    except CurationSignatureError as exc:
+                        raise PanelSelectionContractError(
+                            f"{target_id} increment review signature invalid: {exc}"
+                        ) from exc
+                    if (
+                        signed["target_id"] != target_id
+                        or signed.get("evidence_id") != evidence_id
+                        or signed["decision"] != "APPROVE"
+                    ):
+                        raise PanelSelectionContractError(
+                            f"{target_id} increment review must bind the target, evidence and APPROVE decision"
+                        )
+                    verified_increment = True
+                    increment_review_metadata = {
+                        "verified_increment_evidence_id": evidence_id,
+                        "verified_increment_reviewer_id": signed["reviewer_id"],
+                        "verified_increment_decision_id": signed["decision_id"],
+                    }
+            else:
+                raise PanelSelectionContractError(
+                    f"{target_id} increment review must be false or a signed review object"
+                )
+
         e_pre.append({
             **identity,
             "target_id": target_id,
@@ -257,7 +316,8 @@ def build_prequalified_candidates(
             "structure_status": "PASS",
             "axis_ids": axis_ids,
             "distinct_supported_axes": len(axis_ids),
-            "verified_increment": increments.get(target_id, False),
+            "verified_increment": verified_increment,
+            **increment_review_metadata,
             "ordered_candidates": sorted(
                 ordered_candidates,
                 key=lambda row: (int(row.get("queue_rank", 0)), str(row["pdb_id"]).casefold(), str(row["pdb_id"])),
