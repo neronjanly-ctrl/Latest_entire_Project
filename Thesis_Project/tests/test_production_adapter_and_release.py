@@ -286,7 +286,7 @@ def release_fixture(tmp_path):
     return [record], resolved, sources, production, indexes
 
 
-def test_release_validate_detects_orphan_indexes_and_requires_clean_rebuild(tmp_path):
+def test_t25_release_validate_detects_orphan_indexes_and_requires_clean_rebuild(tmp_path):
     from ra_target_selection.release import validate_release
 
     records, resolved, sources, production, indexes = release_fixture(tmp_path)
