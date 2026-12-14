@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
@@ -17,6 +18,8 @@ from ra_target_selection.config import ensure_writable_runtime_dir
 from ra_target_selection.errors import ReadOnlyBoundaryError
 from ra_target_selection.panel_selection import (
     build_selected_structure_plan,
+    revise_panel_after_production,
+    run_sensitivity_analysis,
     select_panel,
 )
 from ra_target_selection.pathways import build_pathway_membership
@@ -81,8 +84,8 @@ def run_offline_replay(
         raise ReplayContractError("run_metadata.run_id must be non-empty")
     if not isinstance(created_at_utc, str) or not created_at_utc.strip():
         raise ReplayContractError("run_metadata.created_at_utc must be non-empty")
-    if not isinstance(config_sha256, str) or len(config_sha256) != 64:
-        raise ReplayContractError("run_metadata.config_sha256 must be a SHA-256 digest")
+    if not isinstance(config_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", config_sha256):
+        raise ReplayContractError("run_metadata.config_sha256 must be a lowercase SHA-256 digest")
 
     pathway_scope = _required_mapping(snapshot, "pathway_scope")
     pathway_records = _required_list(snapshot, "pathway_records")
@@ -108,6 +111,10 @@ def run_offline_replay(
     if len(candidate_ids) != len(set(candidate_ids)):
         raise ReplayContractError("candidate_records contains duplicate target_id")
 
+    max_core_targets = snapshot.get("max_core_targets", 200)
+    if isinstance(max_core_targets, bool) or not isinstance(max_core_targets, int) or not 0 <= max_core_targets <= 200:
+        raise ReplayContractError("max_core_targets must be an integer in [0, 200]")
+
     # All following functions are pure/local. This module deliberately imports no HTTP or provider client.
     initial_membership = build_pathway_membership(
         pathway_records,
@@ -129,6 +136,11 @@ def run_offline_replay(
     outside_scope_ids = sorted(
         row["target_id"] for row in mapped_candidates if not row["axis_ids"]
     )
+    pending_scope_ids = sorted(
+        target_id for target_id in outside_scope_ids
+        if axis_by_target.get(target_id, {}).get("coverage_status") == "PENDING_SOURCE_FREEZE"
+    )
+    out_of_scope_ids = sorted(set(outside_scope_ids).difference(pending_scope_ids))
     e_pre = [row for row in mapped_candidates if row["axis_ids"]]
     redundancy = evaluate_redundancy_pairs(
         pair_records,
@@ -142,7 +154,7 @@ def run_offline_replay(
 
     panel = select_panel(
         e_nr,
-        max_core_targets=int(snapshot.get("max_core_targets", 200)),
+        max_core_targets=max_core_targets,
         coverable_axes_in_e_pre=e_pre_coverable_axes,
     )
     selected_ids = panel["selected_target_ids"]
@@ -166,15 +178,44 @@ def run_offline_replay(
     stage_outcomes = snapshot.get("stage_outcomes", {})
     if not isinstance(stage_inputs, Mapping) or not isinstance(stage_outcomes, Mapping):
         raise ReplayContractError("stage_inputs and stage_outcomes must be mappings")
+    extra_reasons: dict[str, list[str]] = {}
+    for target_id in pending_scope_ids:
+        extra_reasons[target_id] = ["PATHWAY_MAPPING_PENDING"]
+    for target_id in out_of_scope_ids:
+        extra_reasons[target_id] = ["OUTSIDE_FROZEN_FUNCTIONAL_SCOPE"]
+    for target_id in redundancy["removed_target_ids"]:
+        extra_reasons[target_id] = sorted(set(extra_reasons.get(target_id, [])) | {"REDUNDANT_NO_INCREMENT"})
+    for target_id in panel["capacity_limited_target_ids"]:
+        extra_reasons[target_id] = sorted(set(extra_reasons.get(target_id, [])) | {"CAPACITY_LIMIT"})
     audit = build_candidate_audit(
         mapped_candidates,
         stage_inputs=stage_inputs,
         stage_outcomes=stage_outcomes,
-        extra_reason_codes_by_target={
-            target_id: ["OUTSIDE_FROZEN_FUNCTIONAL_SCOPE"]
-            for target_id in outside_scope_ids
-        },
+        extra_reason_codes_by_target=extra_reasons,
     )
+
+    revision = None
+    production_status = snapshot.get("production_status_by_target")
+    if production_status is not None:
+        if not isinstance(production_status, Mapping):
+            raise ReplayContractError("production_status_by_target must be a mapping")
+        revision = revise_panel_after_production(
+            e_pre,
+            panel,
+            production_status,
+            redundancy,
+            max_core_targets=max_core_targets,
+        )
+
+    sensitivity = None
+    sensitivity_candidates = snapshot.get("sensitivity_candidates")
+    if sensitivity_candidates is not None:
+        if not isinstance(sensitivity_candidates, list):
+            raise ReplayContractError("sensitivity_candidates must be an array")
+        sensitivity = run_sensitivity_analysis(
+            sensitivity_candidates,
+            max_core_targets=max_core_targets,
+        )
 
     result = {
         "schema_version": "1.1",
@@ -184,16 +225,24 @@ def run_offline_replay(
         "run_id": run_id,
         "e_pre_target_ids": sorted(row["target_id"] for row in e_pre),
         "e_nr_target_ids": sorted(row["target_id"] for row in e_nr),
-        "outside_frozen_functional_scope_target_ids": outside_scope_ids,
+        "outside_frozen_functional_scope_target_ids": out_of_scope_ids,
+        "pathway_mapping_pending_target_ids": pending_scope_ids,
         "redundancy_result": redundancy,
         "panel_result": panel,
         "pathway_result": final_membership,
         "selected_structure_plan": plan,
         "candidate_audit": audit,
+        "panel_revision_result": revision,
+        "sensitivity_result": sensitivity,
         "hashes": {
             "candidate_set_sha256": panel["candidate_set_sha256"],
             "selection_trace_sha256": _sha256(panel["trace"]),
             "candidate_audit_sha256": _sha256(audit["candidate_audit_rows"]),
+            "funnel_metrics_sha256": _sha256(audit["funnel_metrics"]),
+            "pathway_membership_sha256": _sha256(final_membership),
+            "redundancy_decisions_sha256": _sha256(redundancy["pair_decisions"]),
+            "panel_revision_trace_sha256": _sha256(revision["panel_revision_trace"]) if revision else None,
+            "sensitivity_result_sha256": _sha256(sensitivity) if sensitivity else None,
             "plan_sha256": plan["plan_sha256"],
         },
         "comparison": {
@@ -209,9 +258,18 @@ def run_offline_replay(
         comparisons = {
             "selected_target_ids": result["panel_result"]["selected_target_ids"],
             "redundancy_removed_target_ids": result["redundancy_result"]["removed_target_ids"],
+            "candidate_set_sha256": result["hashes"]["candidate_set_sha256"],
             "selection_trace_sha256": result["hashes"]["selection_trace_sha256"],
             "candidate_audit_sha256": result["hashes"]["candidate_audit_sha256"],
+            "funnel_metrics_sha256": result["hashes"]["funnel_metrics_sha256"],
+            "pathway_membership_sha256": result["hashes"]["pathway_membership_sha256"],
+            "redundancy_decisions_sha256": result["hashes"]["redundancy_decisions_sha256"],
             "plan_sha256": result["hashes"]["plan_sha256"],
+        }
+        if result["hashes"]["panel_revision_trace_sha256"] is not None:
+            comparisons["panel_revision_trace_sha256"] = result["hashes"]["panel_revision_trace_sha256"]
+        if result["hashes"]["sensitivity_result_sha256"] is not None:
+            comparisons["sensitivity_result_sha256"] = result["hashes"]["sensitivity_result_sha256"]
         }
         differences = []
         for key, actual in comparisons.items():
