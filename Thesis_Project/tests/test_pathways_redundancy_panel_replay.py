@@ -231,7 +231,7 @@ def test_structure_plan_uses_shared_canonical_hash_and_schema_validation():
     assert plan["targets"][0]["ordered_candidates"][0]["site_type"] == "ORTHOSTERIC"
 
 
-def test_offline_replay_reconstructs_members_trace_audit_and_plan_hash():
+def test_t26_offline_replay_reconstructs_members_trace_audit_and_plan_hash():
     rows = [candidate("P11111", axes=("A01",)), candidate("P22222", axes=("A02",))]
     snapshot = {
         "schema_version": "1.1",
