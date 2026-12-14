@@ -9,6 +9,7 @@ from ra_target_selection.audit import (
 )
 from ra_target_selection.panel_selection import (
     PanelSelectionContractError,
+    build_prequalified_candidates,
     build_selected_structure_plan,
     revise_panel_after_production,
     run_sensitivity_analysis,
@@ -305,3 +306,77 @@ def test_target_card_has_all_eight_required_sections_and_explicit_missing_fields
     assert card.count("## ") == 9
     assert "NOT_RECORDED_IN_FROZEN_INPUT" in card
     assert "8. Production" in card
+
+
+
+def test_e_pre_adapter_requires_signed_disease_grade_chemistry_structure_and_axis():
+    membership = build_pathway_membership(
+        [pathway("P11111", 1, "e1")],
+        [],
+        pathway_scope(),
+        eligible_target_ids=["UP:P11111"],
+        core_target_ids=[],
+    )
+    result = build_prequalified_candidates(
+        [{
+            "target_id": "UP:P11111", "taxon_id": "9606", "stage_status": "PASS",
+            "gene_symbol": "GENE1", "uniprot_id": "P11111",
+        }],
+        [{
+            "target_id": "UP:P11111", "stage_status": "PASS",
+            "final_review_status": "FINAL_APPROVED", "disease_grade": "D1",
+            "supporting_evidence_ids": ["D1-E1"], "independent_study_count": 2,
+        }],
+        [{
+            "target_id": "UP:P11111", "stage_status": "PASS",
+            "n_activity_records": 40, "n_active_unique": 20,
+            "n_active_unique_fp_ready": 20, "active_scaffold_count": 8,
+        }],
+        [{
+            "target_id": "UP:P11111", "pdb_id": "1ABC",
+            "stage_status": "PASS", "structure_grade": "Q1",
+            "input_hash": "a" * 64, "m4_decision_hash": "b" * 64,
+            "covalent_status": "NON_COVALENT",
+        }],
+        {"UP:P11111": [structure_candidate()]},
+        membership,
+    )
+    assert result["e_pre_count"] == 1
+    row = result["e_pre_candidates"][0]
+    assert row["target_id"] == "UP:P11111"
+    assert row["axis_ids"] == ["A01"]
+    assert row["disease_grade"] == "D1"
+    assert row["n_active_unique_fp_ready"] == 20
+    assert row["structure_grade"] == "Q1"
+
+
+def test_e_pre_adapter_does_not_promote_provisional_disease_pass_without_human_final_review():
+    membership = build_pathway_membership(
+        [pathway("P11111", 1, "e1")],
+        [],
+        pathway_scope(),
+        eligible_target_ids=["UP:P11111"],
+        core_target_ids=[],
+    )
+    result = build_prequalified_candidates(
+        [{
+            "target_id": "UP:P11111", "taxon_id": "9606", "stage_status": "PASS",
+            "gene_symbol": "GENE1", "uniprot_id": "P11111",
+        }],
+        [{
+            "target_id": "UP:P11111", "stage_status": "PASS",
+            "final_review_status": "PENDING_MORE_EVIDENCE", "disease_grade": "D1",
+        }],
+        [{
+            "target_id": "UP:P11111", "stage_status": "PASS",
+            "n_active_unique_fp_ready": 20, "active_scaffold_count": 5,
+        }],
+        [{
+            "target_id": "UP:P11111", "pdb_id": "1ABC",
+            "stage_status": "PASS", "structure_grade": "Q1",
+        }],
+        {"UP:P11111": [structure_candidate()]},
+        membership,
+    )
+    assert result["e_pre_count"] == 0
+    assert result["excluded_candidates"][0]["reason_code"] == "RA_EVIDENCE_INSUFFICIENT"
