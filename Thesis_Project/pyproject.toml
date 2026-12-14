@@ -12,6 +12,9 @@ dependencies = [
     "jsonschema>=4.20",
 ]
 
+[project.scripts]
+ra-target-replay = "ra_target_selection.replay:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
