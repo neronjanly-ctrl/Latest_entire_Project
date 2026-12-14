@@ -64,7 +64,7 @@ def test_null_reactome_release_blocks_automatic_pathway_coverage():
     assert result["targets"]["UP:P11111"]["coverage_status"] == "PENDING_SOURCE_FREEZE"
 
 
-def test_broad_ancestor_pathway_is_never_axis_evidence():
+def test_t17_broad_ancestor_pathway_is_never_axis_evidence():
     row = pathway(pathway_id="R-HSA-BROAD", pathway_name="Immune System")
     result = build_axis_coverage([row], [], scope_config())
     assert result["targets"]["UP:P11111"]["axis_ids"] == []
