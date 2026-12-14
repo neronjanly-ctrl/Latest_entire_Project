@@ -11,7 +11,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from common.hashing import compute_plan_sha256, validate_structure_plan
+from common.hashing import ContractError, compute_plan_sha256, validate_json_schema, validate_structure_plan
 from ra_target_selection.config import ensure_writable_runtime_dir
 from ra_target_selection.errors import ReadOnlyBoundaryError
 
@@ -19,6 +19,7 @@ _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 _AXIS_IDS = {f"A0{i}" for i in range(1, 8)}
 _TARGET_ID_RE = re.compile(r"^UP:([A-Z0-9]+)$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_DEFAULT_PANEL_SCHEMA = _REPOSITORY_ROOT / "schemas" / "panel_selection_result.schema.json"
 _RANKING_KEY_NAMES = (
     "disease_grade_d1_before_d2",
     "structure_grade_q1_before_q2",
@@ -30,7 +31,7 @@ _RANKING_KEY_NAMES = (
 )
 
 
-class PanelSelectionContractError(ValueError):
+class PanelSelectionContractError(ContractError):
     """Raised when E_pre/E_nr, panel selection, sensitivity or plan inputs violate RA-TS-1.1."""
 
 
@@ -397,7 +398,7 @@ def select_panel(
         )
         for target_id in sorted(target_ids)
     }
-    return {
+    result = {
         "schema_version": "1.1",
         "selection_status": "COMPLETED",
         "max_core_targets": max_core_targets,
@@ -423,6 +424,17 @@ def select_panel(
         "ranking_key_names": list(_RANKING_KEY_NAMES),
         "random_seed_used": False,
     }
+    validate_json_schema(
+        result,
+        _DEFAULT_PANEL_SCHEMA,
+        error_cls=PanelSelectionContractError,
+        label="Panel selection result schema",
+    )
+    if result["selected_count"] != len(result["selected_target_ids"]):
+        raise PanelSelectionContractError("selected_count must equal selected_target_ids length")
+    if result["selected_count"] > result["max_core_targets"]:
+        raise PanelSelectionContractError("selected_count exceeds max_core_targets")
+    return result
 
 
 def build_selected_structure_plan(
