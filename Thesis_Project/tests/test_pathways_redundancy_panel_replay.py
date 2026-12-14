@@ -71,7 +71,7 @@ def candidate(
         "active_scaffold_count": scaffold_count,
         "ki_kd_active_scaffold_count": (
             ki_kd_scaffold_count if ki_kd_scaffold_count is not None
-            else min(scaffold_count, max(1, n_ki_kd))
+            else min(scaffold_count, n_ki_kd)
         ),
         "n_active_unique_fp_ready": n_active,
         "n_ki_kd_active_unique_fp_ready": n_ki_kd,
