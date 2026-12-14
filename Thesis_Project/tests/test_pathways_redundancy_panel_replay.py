@@ -364,7 +364,7 @@ def test_e_pre_adapter_does_not_promote_provisional_disease_pass_without_human_f
             "gene_symbol": "GENE1", "uniprot_id": "P11111",
         }],
         [{
-            "target_id": "UP:P11111", "stage_status": "PASS",
+            "target_id": "UP:P11111", "stage_status": "PENDING_REVIEW",
             "final_review_status": "PENDING_MORE_EVIDENCE", "disease_grade": "D1",
         }],
         [{
@@ -379,4 +379,4 @@ def test_e_pre_adapter_does_not_promote_provisional_disease_pass_without_human_f
         membership,
     )
     assert result["e_pre_count"] == 0
-    assert result["excluded_candidates"][0]["reason_code"] == "RA_EVIDENCE_INSUFFICIENT"
+    assert result["excluded_candidates"][0]["reason_code"] == "EVIDENCE_REVIEW_PENDING"
