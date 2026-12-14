@@ -181,3 +181,7 @@ __all__ = [
     "build_acceptance_test_index",
     "write_acceptance_manifest",
 ]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
