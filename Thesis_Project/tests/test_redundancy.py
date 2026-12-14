@@ -188,6 +188,7 @@ def test_same_family_without_comparable_domain_metrics_still_triggers_review():
     row = pair(
         "UP:P11111", "UP:P22222", remove="UP:P22222",
         same_family=True, sequence_identity=None, bidirectional_coverage=None,
+        condition_2_no_site_state_pocket_increment=None,
     )
     result = evaluate_redundancy_pairs([row], approved_human_reviewer_ids=["PI-001"])
     assert result["pair_decisions"][0]["homology_review_candidate"] is True
