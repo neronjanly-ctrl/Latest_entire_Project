@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import importlib.util
 import json
 import os
@@ -38,6 +37,14 @@ DEFAULT_ENDPOINTS = {
 
 class PreflightContractError(ValueError):
     """Raised when preflight configuration or output contracts are invalid."""
+
+
+def _thaw(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {str(key): _thaw(child) for key, child in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_thaw(child) for child in value]
+    return value
 
 
 def _atomic_json(path: Path, value: Any) -> None:
@@ -165,7 +172,7 @@ def run_preflight(
         config = load_selection_config(config_file)
     except Exception as exc:
         raise PreflightContractError(f"Cannot load selection config: {exc}") from exc
-    resolved_config = copy.deepcopy(dict(config))
+    resolved_config = _thaw(config)
     tool_names = ("python", "rdkit", "numpy", "dotnet", "openbabel", "sybyl_x", "docker", "mccs_image")
     tools: dict[str, dict[str, Any]] = {}
     for name in tool_names:
