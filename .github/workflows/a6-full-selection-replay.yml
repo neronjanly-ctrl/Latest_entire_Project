@@ -1,0 +1,59 @@
+name: A6 full selection and replay contract tests
+
+on:
+  push:
+    branches:
+      - web/ra-kdp-complete
+    paths:
+      - Thesis_Project/src/m4_benchmark/axis_mapping.py
+      - Thesis_Project/src/m4_benchmark/redundancy.py
+      - Thesis_Project/src/ra_target_selection/pathways.py
+      - Thesis_Project/src/ra_target_selection/redundancy.py
+      - Thesis_Project/src/ra_target_selection/panel_selection.py
+      - Thesis_Project/src/ra_target_selection/audit.py
+      - Thesis_Project/src/ra_target_selection/replay.py
+      - Thesis_Project/tests/test_pathways_redundancy_panel_replay.py
+      - Thesis_Project/tests/test_axis_mapping.py
+      - Thesis_Project/tests/test_redundancy.py
+      - Thesis_Project/schemas/selected_structure_plan.schema.json
+      - .github/workflows/a6-full-selection-replay.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Thesis_Project/src/m4_benchmark/axis_mapping.py
+      - Thesis_Project/src/m4_benchmark/redundancy.py
+      - Thesis_Project/src/ra_target_selection/pathways.py
+      - Thesis_Project/src/ra_target_selection/redundancy.py
+      - Thesis_Project/src/ra_target_selection/panel_selection.py
+      - Thesis_Project/src/ra_target_selection/audit.py
+      - Thesis_Project/src/ra_target_selection/replay.py
+      - Thesis_Project/tests/test_pathways_redundancy_panel_replay.py
+      - Thesis_Project/tests/test_axis_mapping.py
+      - Thesis_Project/tests/test_redundancy.py
+      - Thesis_Project/schemas/selected_structure_plan.schema.json
+      - .github/workflows/a6-full-selection-replay.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  a6-full-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and test dependencies
+        working-directory: Thesis_Project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run A6 axis, redundancy, panel, audit and offline replay tests
+        working-directory: Thesis_Project
+        run: |
+          python -m pytest -o addopts='' tests/test_axis_mapping.py tests/test_redundancy.py tests/test_pathways_redundancy_panel_replay.py
