@@ -374,12 +374,12 @@ The four separately requested source/test Diff files were added after the initia
 
 | File | Source path | Lines | Characters | GitHub Compare additions/deletions |
 |---|---|---:|---:|---:|
-| `02_diff_a3_src.txt` | `src/ra_target_selection/disease_evidence.py` | 1,500 | 69,251 | +1,486 / -0 |
-| `03_diff_a3_tests.txt` | `tests/test_disease_evidence.py` | 852 | 35,053 | +838 / -0 |
-| `04_diff_a4_src.txt` | `src/ra_target_selection/chemistry.py` | 1,470 | 60,555 | +1,456 / -0 |
-| `05_diff_a4_tests.txt` | `tests/test_chemistry.py` | 517 | 22,670 | +503 / -0 |
+| `02_diff_a3_src.txt` | `src/ra_target_selection/disease_evidence.py` | 1,500 | 69,252 bytes | +1,486 / -0 |
+| `03_diff_a3_tests.txt` | `tests/test_disease_evidence.py` | 852 | 35,053 bytes | +838 / -0 |
+| `04_diff_a4_src.txt` | `src/ra_target_selection/chemistry.py` | 1,470 | 60,557 bytes | +1,456 / -0 |
+| `05_diff_a4_tests.txt` | `tests/test_chemistry.py` | 517 | 22,672 bytes | +503 / -0 |
 
-All four are below the requested 2,200-line / 120,000-byte per-file ceiling. The line counts above include the evidence header and patch framing. Each embedded GitHub Compare patch was checked so its added/deleted line counts exactly match the API file statistics.
+All four UTF-8 byte lengths were calculated from the fetched file contents and are below the requested 2,200-line / 120,000-byte per-file ceiling. The line counts above include the evidence header and patch framing. Each embedded GitHub Compare patch was checked so its added/deleted line counts exactly match the API file statistics.
 
 ### JUnit artifact check
 
