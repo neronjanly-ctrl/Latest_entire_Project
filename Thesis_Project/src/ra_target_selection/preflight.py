@@ -251,6 +251,9 @@ def run_preflight(
         "status": profile["status"],
         "exit_code": 0 if profile["status"] == "PASS" else 3,
         "network_calls": network_calls,
+        "endpoints": endpoint_results,
+        "tools": tools,
+        "historical_seed": historical,
         "resolved_config": resolved_config,
         "production_profile": profile,
         "outputs": {
