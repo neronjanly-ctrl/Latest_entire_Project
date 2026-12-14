@@ -17,6 +17,6 @@ This evidence branch was created from the exact audited HEAD and contains only r
 
 - Audited source SHA: `05337b302636986172815dfd79b7844b51243b26`
 - Evidence branch: `audit/evidence-a3-a5-05337b302636`
-- Evidence branch HEAD: `c3960e79a1677ddb4c0250185b063d1de4f4b164` (after adding the materials listed above)
+- Evidence branch is separate from the audited source branch; use its current tip to access the complete evidence set.
 
 Review the source SHA in the overview before interpreting any evidence.
