@@ -159,7 +159,22 @@ def validate_release(
             "message": "All seven axes require at least one verified Reactome pathway or approved manual mapping.",
         })
 
-    source_rows = [dict(row) for row in source_manifest]
+    if isinstance(source_manifest, Mapping):
+        manifest_wrapper = dict(source_manifest)
+        source_rows = [dict(row) for row in manifest_wrapper.get("sources", [])]
+        if manifest_wrapper.get("run_completeness_status") != "SOURCE_COMPLETE":
+            blockers.append({
+                "reason_code": "SOURCE_INCOMPLETE",
+                "message": "source_manifest.run_completeness_status is not SOURCE_COMPLETE.",
+            })
+        if manifest_wrapper.get("missing_or_failed_required_sources"):
+            blockers.append({
+                "reason_code": "SOURCE_INCOMPLETE",
+                "message": "source_manifest reports missing_or_failed_required_sources.",
+                "items": manifest_wrapper["missing_or_failed_required_sources"],
+            })
+    else:
+        source_rows = [dict(row) for row in source_manifest]
     source_ids = [row.get("source_id") for row in source_rows]
     if len(source_ids) != len(set(source_ids)):
         blockers.append({
@@ -167,13 +182,17 @@ def validate_release(
             "message": "source_manifest must contain one record per source_id.",
         })
     by_source = {row.get("source_id"): row for row in source_rows}
-    for source_id in sorted(_REQUIRED_SOURCES):
-        row = by_source.get(source_id)
-        if row is None or row.get("required") is not True or row.get("status") not in _COMPLETE_SOURCE_STATUSES:
+    for group_id, aliases in sorted(_REQUIRED_SOURCE_GROUPS.items()):
+        matched = [by_source[source_id] for source_id in aliases if source_id in by_source]
+        if not any(
+            row.get("required") is True and row.get("status") in _COMPLETE_SOURCE_STATUSES
+            for row in matched
+        ):
             blockers.append({
                 "reason_code": "SOURCE_INCOMPLETE",
-                "source_id": source_id,
-                "message": "Required source is absent, not marked required, or not completely retrieved.",
+                "source_group": group_id,
+                "accepted_source_ids": sorted(aliases),
+                "message": "Required source group is absent or not completely retrieved.",
             })
 
     for target_id in sorted(value for value in target_ids if isinstance(value, str)):
