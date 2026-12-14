@@ -62,11 +62,17 @@ def build_pathway_membership(
     core = set(core_target_ids)
     if not core.issubset(eligible):
         raise AxisMappingContractError("core_target_ids must be a subset of eligible_target_ids (E_pre)")
-    unknown = sorted((eligible | core).difference(result["targets"]))
-    if unknown:
-        raise AxisMappingContractError(
-            "Pathway membership is missing explicit target records for: " + ", ".join(unknown)
-        )
+    for target_id in sorted((eligible | core).difference(result["targets"])):
+        result["targets"][target_id] = {
+            "target_id": target_id,
+            "axis_ids": [],
+            "distinct_supported_axes": 0,
+            "evidence_by_axis": {},
+            "coverage_status": (
+                "PENDING_SOURCE_FREEZE" if result["reactome_release"] is None
+                else "NO_VERIFIED_AXIS_COVERAGE"
+            ),
+        }
 
     eligible_axes_by_target = {
         target_id: set(result["targets"][target_id]["axis_ids"])
