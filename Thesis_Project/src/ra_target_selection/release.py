@@ -31,9 +31,17 @@ STRUCTURE_MANIFEST_COLUMNS = (
     "input_hash", "structure_grade", "target_chain_ids",
     "ligand_instance_locator", "pocket_path", "properties_path", "m4_decision_hash",
 )
-_REQUIRED_SOURCES = {
-    "opentargets", "gwas_catalog", "europe_pmc", "hgnc", "uniprot",
-    "rcsb", "sifts", "chembl", "reactome",
+_REQUIRED_SOURCE_GROUPS = {
+    "open_targets": {"open_targets", "opentargets"},
+    "gwas_catalog": {"gwas_catalog"},
+    "literature": {"europe_pmc", "pubmed"},
+    "hgnc": {"hgnc"},
+    "uniprot": {"uniprot"},
+    "rcsb_pdb": {"rcsb", "rcsb_pdb"},
+    "pdbe_sifts": {"sifts", "pdbe_sifts"},
+    "pdb_ccd": {"ccd", "pdb_ccd"},
+    "chembl": {"chembl"},
+    "reactome": {"reactome"},
 }
 _COMPLETE_SOURCE_STATUSES = {"SUCCESS_COMPLETE", "SUCCESS_ZERO_RESULTS"}
 
@@ -236,7 +244,7 @@ def validate_release(
         "errors": errors,
         "blockers": blockers,
         "source_count": len(source_rows),
-        "required_source_ids": sorted(_REQUIRED_SOURCES),
+        "required_source_groups": {key: sorted(value) for key, value in _REQUIRED_SOURCE_GROUPS.items()},
         "index_consistency": not any(row["reason_code"] == "INDEX_MISMATCH" for row in errors),
     }
 
