@@ -124,6 +124,8 @@ def build_axis_coverage(
         reason: str | None = None
         if pathway_id in broad_ids or _normalize_text(pathway_name) in broad_names:
             reason = "BROAD_ANCESTOR_EXCLUDED"
+        elif not isinstance(raw.get("is_inferred"), bool) or not isinstance(raw.get("is_ortholog"), bool):
+            reason = "INFERENCE_STATUS_UNKNOWN"
         elif raw.get("is_inferred") is True:
             reason = "INFERRED_EVIDENCE_NOT_COUNTED"
         elif raw.get("is_ortholog") is True:
@@ -151,6 +153,7 @@ def build_axis_coverage(
         axis_id = pathway_to_axis[pathway_id]
         sub_branch = raw.get("sub_branch")
         if sub_branch is not None and sub_branch not in axes[axis_id].get("sub_branches", []):
+            rejected_targets.add(target)
             rejected.append({
                 "target_id": target,
                 "evidence_id": raw.get("evidence_id"),
