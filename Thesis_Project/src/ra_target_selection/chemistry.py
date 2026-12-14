@@ -1181,6 +1181,7 @@ def process_chemistry_records(
             max(scaffold_counts.values()) / active_count if active_count else 0.0
         )
         active_scaffold_count = len(scaffold_counts)
+        ki_kd_active_scaffold_count = len({item["scaffold_key"] for item in ki_kd_ready})
 
         threshold = int(chemistry["min_active_unique_fp_ready"])
         stage_status = "PASS" if len(fp_ready_compounds) >= threshold else "FAIL"
@@ -1195,6 +1196,7 @@ def process_chemistry_records(
                 "n_active_unique": len(active_compounds),
                 "n_active_unique_fp_ready": len(fp_ready_compounds),
                 "active_scaffold_count": active_scaffold_count,
+                "ki_kd_active_scaffold_count": ki_kd_active_scaffold_count,
                 "max_scaffold_fraction": max_scaffold_fraction,
                 "n_f_assay_diagnostic": len(f_assays_by_target[target_id]),
                 "n_cross_endpoint_shift": len(shifted),
@@ -1208,6 +1210,7 @@ def process_chemistry_records(
             "target_id": target_id,
             "n_active_unique_fp_ready": len(fp_ready_compounds),
             "n_ki_kd_active_unique_fp_ready": len(ki_kd_ready),
+            "ki_kd_active_scaffold_count": ki_kd_active_scaffold_count,
         }
         for minimum in chemistry["sensitivity_min_counts"]:
             sensitivity[f"passes_{minimum}"] = len(fp_ready_compounds) >= int(minimum)
@@ -1366,7 +1369,7 @@ def write_chemistry_outputs(
             (
                 "target_id", "n_activity_records", "n_filtered_assays",
                 "n_parent_molecules", "n_active_unique", "n_active_unique_fp_ready",
-                "active_scaffold_count", "max_scaffold_fraction",
+                "active_scaffold_count", "ki_kd_active_scaffold_count", "max_scaffold_fraction",
                 "n_f_assay_diagnostic", "n_cross_endpoint_shift",
                 "n_mw_1000_to_1500", "stage_status", "primary_reason_code",
             ),
@@ -1375,7 +1378,7 @@ def write_chemistry_outputs(
             result.chemistry_sensitivity,
             (
                 "target_id", "n_active_unique_fp_ready",
-                "n_ki_kd_active_unique_fp_ready", "passes_10", "passes_15",
+                "n_ki_kd_active_unique_fp_ready", "ki_kd_active_scaffold_count", "passes_10", "passes_15",
                 "passes_20", "ki_kd_passes_10", "ki_kd_passes_15",
                 "ki_kd_passes_20",
             ),
