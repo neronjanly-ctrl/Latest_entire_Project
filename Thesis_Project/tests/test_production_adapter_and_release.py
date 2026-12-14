@@ -226,3 +226,105 @@ def test_fp2_branch_requires_similarity_smoke_after_minimum_count(tmp_path):
     assert result["status"] == "PASS"
     assert result["queried_unique_parent_count"] == 15
     assert [call[0] for call in backend.calls] == ["wf4_wf5", "query_count", "similarity_smoke"]
+
+
+
+def release_fixture(tmp_path):
+    from ra_target_selection.release import CORE_TARGET_COLUMNS
+
+    record = {field: "" for field in CORE_TARGET_COLUMNS}
+    record.update({
+        "target_id": "UP:P11111",
+        "gene_id": "ENSG000001",
+        "hgnc_id": "HGNC:1",
+        "gene_symbol": "GENE1",
+        "uniprot_id": "P11111",
+        "taxon_id": "9606",
+        "disease_grade": "D1",
+        "evidence_ids": ["E1", "E2"],
+        "independent_study_count": 2,
+        "axis_ids": ["A01"],
+        "best_structure_grade": "Q1",
+        "accepted_model_count": 1,
+        "n_activity_records": 30,
+        "n_active_unique": 20,
+        "n_active_unique_fp_ready": 20,
+        "active_scaffold_count": 8,
+        "n_site_supported": 12,
+        "n_site_unknown": 8,
+        "redundancy_disposition": "RETAIN",
+        "inclusion_reason": "D1 evidence; A01 coverage; Q1 structure; 20 queryable FP2 parents.",
+        "docking_smoke_status": "PASS",
+        "similarity_smoke_status": "PASS",
+        "final_review_id": "PI-RELEASE-001",
+        "release_id": "RA-KDP-2026-12-14",
+    })
+    resolved = {
+        "protocol_version": "RA-TS-1.1",
+        "source_releases": {"chembl": "CHEMBL-36", "reactome": "Reactome-2026-12"},
+        "pathways": {"axes": [{"id": f"A0{i}", "reactome_pathways": [f"R-HSA-{i}"]} for i in range(1, 8)]},
+        "tools": {"python": "3.12.3", "rdkit": "2026.9.3", "m4": "M4-verified"},
+    }
+    sources = [
+        {"source_id": name, "required": True, "status": "SUCCESS_COMPLETE", "release_id": f"{name}-release"}
+        for name in ("opentargets", "gwas_catalog", "europe_pmc", "hgnc", "uniprot", "rcsb", "sifts", "chembl", "reactome")
+    ]
+    production = {
+        "UP:P11111": {
+            "status": "PASS", "accepted_model_count": 1,
+            "docking_smoke_status": "PASS", "similarity_smoke_status": "PASS",
+            "queryable_fp2_parent_count": 20, "final_review_status": "FINAL_APPROVED",
+        }
+    }
+    indexes = {
+        "core_target_ids": ["UP:P11111"],
+        "proteins_csv_target_ids": ["UP:P11111"],
+        "model_target_ids": ["UP:P11111"],
+        "fp2_target_ids": ["UP:P11111"],
+    }
+    return [record], resolved, sources, production, indexes
+
+
+def test_release_validate_detects_orphan_indexes_and_requires_clean_rebuild(tmp_path):
+    from ra_target_selection.release import validate_release
+
+    records, resolved, sources, production, indexes = release_fixture(tmp_path)
+    indexes["proteins_csv_target_ids"] = ["UP:P11111", "UP:P99999"]
+    result = validate_release(records, resolved, sources, production, indexes)
+    assert result["status"] == "FAIL"
+    assert any(error["reason_code"] == "INDEX_MISMATCH" for error in result["errors"])
+    assert result["freeze_allowed"] is False
+
+
+def test_freeze_refuses_unresolved_null_and_empty_seven_axis_mapping(tmp_path):
+    from ra_target_selection.release import validate_release
+
+    records, resolved, sources, production, indexes = release_fixture(tmp_path)
+    resolved["source_releases"]["reactome"] = None
+    resolved["pathways"]["axes"][0]["reactome_pathways"] = []
+    result = validate_release(records, resolved, sources, production, indexes)
+    assert result["status"] == "BLOCKED"
+    assert result["freeze_allowed"] is False
+
+
+def test_release_freeze_emits_24_column_core_table_and_manifests(tmp_path):
+    from ra_target_selection.release import freeze_release, validate_release, CORE_TARGET_COLUMNS
+
+    records, resolved, sources, production, indexes = release_fixture(tmp_path)
+    validation = validate_release(records, resolved, sources, production, indexes)
+    assert validation["freeze_allowed"] is True
+    outputs = freeze_release(
+        validation,
+        records,
+        [{"model_id": "UP:P11111|1ABC|ORTHOSTERIC|1", "target_id": "UP:P11111",
+          "pdb_id": "1ABC", "site_type": "ORTHOSTERIC", "model_rank": 1}],
+        tmp_path / "runtime" / "release",
+        release_id="RA-KDP-2026-12-14",
+    )
+    import csv
+    with outputs["core_targets.tsv"].open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        assert tuple(reader.fieldnames) == CORE_TARGET_COLUMNS
+        assert len(list(reader)) == 1
+    assert outputs["release_manifest.json"].is_file()
+    assert outputs["acceptance_manifest.json"].is_file()
