@@ -328,3 +328,39 @@ def test_release_freeze_emits_24_column_core_table_and_manifests(tmp_path):
         assert len(list(reader)) == 1
     assert outputs["release_manifest.json"].is_file()
     assert outputs["acceptance_manifest.json"].is_file()
+
+
+
+def test_offline_preflight_marks_online_endpoints_not_run_and_never_claims_pass(tmp_path):
+    from ra_target_selection.preflight import run_preflight
+
+    result = run_preflight(
+        Path(__file__).resolve().parents[1] / "configs" / "selection_config.yaml",
+        tmp_path / "runtime" / "preflight",
+        offline=True,
+        tool_probe=lambda name, config: {"status": "PASS", "version": "test"},
+        endpoint_probe=lambda name, url: (_ for _ in ()).throw(AssertionError("offline preflight must not probe")),
+        historical_seed_probe=lambda config: {"status": "BLOCKED_ENV", "reason": "fixture has no historical root"},
+    )
+    assert result["status"] == "BLOCKED"
+    assert all(row["status"] == "NOT_RUN" for row in result["endpoints"].values())
+    assert result["network_calls"] == 0
+    assert (tmp_path / "runtime" / "preflight" / "resolved_config.json").is_file()
+    assert (tmp_path / "runtime" / "preflight" / "production_profile.json").is_file()
+
+
+def test_online_preflight_records_endpoint_failures_without_fabricating_release_ids(tmp_path):
+    from ra_target_selection.preflight import run_preflight
+
+    result = run_preflight(
+        Path(__file__).resolve().parents[1] / "configs" / "selection_config.yaml",
+        tmp_path / "runtime" / "preflight",
+        offline=False,
+        tool_probe=lambda name, config: {"status": "PASS", "version": "test"},
+        endpoint_probe=lambda name, url: {"status": "BLOCKED", "reason": "simulated unavailable"},
+        historical_seed_probe=lambda config: {"status": "BLOCKED_ENV", "reason": "not mounted"},
+    )
+    assert result["status"] == "BLOCKED"
+    assert result["network_calls"] == len(result["endpoints"])
+    assert result["resolved_config"]["chemistry"]["source_release"] is None
+    assert result["resolved_config"]["pathways"]["source_release"] is None
