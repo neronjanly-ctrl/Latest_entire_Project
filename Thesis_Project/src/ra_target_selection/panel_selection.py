@@ -73,6 +73,187 @@ def _normalize_candidate(raw: Mapping[str, Any]) -> dict[str, Any]:
     return row
 
 
+def build_prequalified_candidates(
+    s1_candidates: Iterable[Mapping[str, Any]],
+    disease_decisions: Iterable[Mapping[str, Any]],
+    chemistry_summary: Iterable[Mapping[str, Any]],
+    structure_quality_records: Iterable[Mapping[str, Any]],
+    structure_candidate_queues: Mapping[str, Iterable[Mapping[str, Any]]],
+    pathway_membership: Mapping[str, Any],
+    *,
+    min_active_unique_fp_ready: int = 15,
+    verified_increment_by_target: Mapping[str, bool] | None = None,
+) -> dict[str, Any]:
+    """Join the signed S1/S2, A4 chemistry, A5 structure and A6 axis outputs into E_pre."""
+    if min_active_unique_fp_ready != 15:
+        raise PanelSelectionContractError("The formal E_pre chemistry threshold is frozen at 15")
+    if not isinstance(structure_candidate_queues, Mapping):
+        raise PanelSelectionContractError("structure_candidate_queues must map target_id to ordered candidates")
+    targets_map = pathway_membership.get("targets")
+    if not isinstance(targets_map, Mapping):
+        raise PanelSelectionContractError("pathway_membership.targets must be a mapping")
+    increments = verified_increment_by_target or {}
+    if any(not isinstance(value, bool) for value in increments.values()):
+        raise PanelSelectionContractError("verified_increment_by_target values must be explicit booleans")
+
+    def index_rows(rows: Iterable[Mapping[str, Any]], label: str) -> dict[str, dict[str, Any]]:
+        indexed: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            if not isinstance(row, Mapping):
+                raise PanelSelectionContractError(f"{label} rows must be mappings")
+            target_id = row.get("target_id")
+            if not isinstance(target_id, str) or not _TARGET_ID_RE.fullmatch(target_id):
+                raise PanelSelectionContractError(f"{label} row has invalid target_id {target_id!r}")
+            if target_id in indexed:
+                raise PanelSelectionContractError(f"{label} has duplicate target_id {target_id!r}")
+            indexed[target_id] = dict(row)
+        return indexed
+
+    s1 = index_rows(s1_candidates, "S1")
+    s2 = index_rows(disease_decisions, "S2")
+    chemistry = index_rows(chemistry_summary, "A4 chemistry summary")
+    quality_by_target: dict[str, list[dict[str, Any]]] = {}
+    for raw in structure_quality_records:
+        if not isinstance(raw, Mapping):
+            raise PanelSelectionContractError("A5 structure quality records must be mappings")
+        target_id = raw.get("target_id")
+        if not isinstance(target_id, str) or not _TARGET_ID_RE.fullmatch(target_id):
+            raise PanelSelectionContractError(f"A5 structure quality row has invalid target_id {target_id!r}")
+        quality_by_target.setdefault(target_id, []).append(dict(raw))
+
+    excluded: list[dict[str, Any]] = []
+    e_pre: list[dict[str, Any]] = []
+    for target_id in sorted(s1):
+        identity = s1[target_id]
+        if str(identity.get("taxon_id")) != "9606" or identity.get("stage_status") != "PASS":
+            excluded.append({"target_id": target_id, "reason_code": "NON_HUMAN_OR_IDENTITY_NOT_PASSED"})
+            continue
+
+        disease = s2.get(target_id)
+        if disease is None:
+            excluded.append({"target_id": target_id, "reason_code": "EVIDENCE_REVIEW_PENDING"})
+            continue
+        if (
+            disease.get("stage_status") != "PASS"
+            or disease.get("final_review_status") != "FINAL_APPROVED"
+            or disease.get("disease_grade") not in {"D1", "D2"}
+        ):
+            reason = disease.get("primary_reason_code") or (
+                "EVIDENCE_REVIEW_PENDING"
+                if disease.get("stage_status") == "PENDING_REVIEW"
+                else "RA_EVIDENCE_INSUFFICIENT"
+            )
+            excluded.append({"target_id": target_id, "reason_code": reason})
+            continue
+
+        chemistry_row = chemistry.get(target_id)
+        if chemistry_row is None:
+            excluded.append({"target_id": target_id, "reason_code": "CHEMISTRY_NOT_EVALUATED"})
+            continue
+        if chemistry_row.get("stage_status") != "PASS":
+            excluded.append({
+                "target_id": target_id,
+                "reason_code": chemistry_row.get("primary_reason_code") or "LIGAND_COUNT_BELOW_THRESHOLD",
+            })
+            continue
+        active_count = chemistry_row.get("n_active_unique_fp_ready")
+        if isinstance(active_count, bool) or not isinstance(active_count, int) or active_count < min_active_unique_fp_ready:
+            excluded.append({"target_id": target_id, "reason_code": "LIGAND_COUNT_BELOW_THRESHOLD"})
+            continue
+
+        quality_rows = quality_by_target.get(target_id, [])
+        qualified_quality = [
+            row for row in quality_rows
+            if row.get("stage_status") == "PASS" and row.get("structure_grade") in {"Q1", "Q2"}
+        ]
+        if not qualified_quality:
+            pending = any(row.get("stage_status") == "PENDING_REVIEW" for row in quality_rows)
+            excluded.append({
+                "target_id": target_id,
+                "reason_code": "STRUCTURE_QUALITY_UNRESOLVED" if pending else "NO_QUALIFIED_STRUCTURE",
+            })
+            continue
+
+        axis_record = targets_map.get(target_id, {})
+        axis_ids = sorted(set(axis_record.get("axis_ids", [])))
+        if not axis_ids:
+            reason = (
+                "PATHWAY_MAPPING_PENDING"
+                if axis_record.get("coverage_status") == "PENDING_SOURCE_FREEZE"
+                else "OUTSIDE_FROZEN_FUNCTIONAL_SCOPE"
+            )
+            excluded.append({"target_id": target_id, "reason_code": reason})
+            continue
+
+        queue = structure_candidate_queues.get(target_id, [])
+        if not isinstance(queue, (list, tuple)):
+            raise PanelSelectionContractError(f"{target_id} structure queue must be a list")
+        quality_by_pdb = {
+            str(row.get("pdb_id", "")).strip().upper(): row for row in qualified_quality
+        }
+        ordered_candidates: list[dict[str, Any]] = []
+        seen_pdbs: set[str] = set()
+        for raw_candidate in queue:
+            if not isinstance(raw_candidate, Mapping):
+                raise PanelSelectionContractError(f"{target_id} structure queue items must be mappings")
+            item = dict(raw_candidate)
+            pdb_id = item.get("pdb_id")
+            if not isinstance(pdb_id, str) or not pdb_id.strip():
+                raise PanelSelectionContractError(f"{target_id} structure queue item requires pdb_id")
+            pdb_key = pdb_id.strip().upper()
+            if pdb_key in seen_pdbs:
+                raise PanelSelectionContractError(f"{target_id} structure queue contains duplicate PDB {pdb_key}")
+            seen_pdbs.add(pdb_key)
+            quality = quality_by_pdb.get(pdb_key)
+            if quality is None:
+                continue
+            item["structure_grade"] = quality["structure_grade"]
+            item.setdefault("covalent_status", quality.get("covalent_status", "NON_COVALENT"))
+            item.setdefault("input_hash", quality.get("input_hash"))
+            item.setdefault("m4_decision_hash", quality.get("m4_decision_hash"))
+            item.setdefault("diversity_status", "DIVERSITY_UNRESOLVED")
+            ordered_candidates.append(item)
+        if not ordered_candidates:
+            excluded.append({"target_id": target_id, "reason_code": "NO_QUALIFIED_STRUCTURE_IN_REVIEW_SCOPE"})
+            continue
+
+        best_grade = "Q1" if any(row["structure_grade"] == "Q1" for row in qualified_quality) else "Q2"
+        gene_symbol = identity.get("gene_symbol") or identity.get("approved_symbol") or identity.get("target_label")
+        uniprot_id = identity.get("uniprot_id") or target_id[3:]
+        target_label = identity.get("target_label") or gene_symbol or uniprot_id
+        e_pre.append({
+            **identity,
+            "target_id": target_id,
+            "uniprot_id": uniprot_id,
+            "gene_symbol": gene_symbol,
+            "target_label": target_label,
+            "disease_grade": disease["disease_grade"],
+            "disease_evidence_ids": sorted(disease.get("supporting_evidence_ids", [])),
+            "independent_study_count": disease.get("independent_study_count"),
+            "n_activity_records": chemistry_row.get("n_activity_records"),
+            "n_active_unique": chemistry_row.get("n_active_unique"),
+            "n_active_unique_fp_ready": active_count,
+            "active_scaffold_count": chemistry_row.get("active_scaffold_count"),
+            "structure_grade": best_grade,
+            "structure_status": "PASS",
+            "axis_ids": axis_ids,
+            "distinct_supported_axes": len(axis_ids),
+            "verified_increment": increments.get(target_id, False),
+            "ordered_candidates": sorted(
+                ordered_candidates,
+                key=lambda row: (int(row.get("queue_rank", 0)), str(row["pdb_id"]).casefold(), str(row["pdb_id"])),
+            ),
+            "eligible": True,
+        })
+
+    return {
+        "schema_version": "1.1",
+        "e_pre_count": len(e_pre),
+        "e_pre_candidates": sorted(e_pre, key=lambda row: row["target_id"]),
+        "excluded_candidates": sorted(excluded, key=lambda row: (row["target_id"], row["reason_code"])),
+    }
+
+
 def _ranking_key(row: Mapping[str, Any]) -> tuple[Any, ...]:
     return (
         0 if row["disease_grade"] == "D1" else 1,
@@ -632,6 +813,7 @@ def _atomic_write(path: Path, content: bytes) -> None:
 
 __all__ = [
     "PanelSelectionContractError",
+    "build_prequalified_candidates",
     "build_selected_structure_plan",
     "revise_panel_after_production",
     "run_sensitivity_analysis",
