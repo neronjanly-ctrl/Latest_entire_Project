@@ -1,0 +1,989 @@
+# A5 unified diff
+# Base: ec6501b50d2c94eff4706651e9ec617903ee38c3
+# Head: 05337b302636986172815dfd79b7844b51243b26
+# Files: 4
+# Generated from GitHub Compare API; each patch checked against API additions/deletions.
+
+diff --git a/.github/workflows/a5-structure-quality.yml b/.github/workflows/a5-structure-quality.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/workflows/a5-structure-quality.yml
+@@ -0,0 +1,43 @@
++name: A5 structure quality and dedup tests
++
++on:
++  push:
++    branches:
++      - web/ra-kdp-complete
++    paths:
++      - Thesis_Project/src/ra_target_selection/structure_candidates.py
++      - Thesis_Project/src/ra_target_selection/structure_quality.py
++      - Thesis_Project/tests/test_structure_quality_and_dedup.py
++      - .github/workflows/a5-structure-quality.yml
++  pull_request:
++    branches:
++      - main
++    paths:
++      - Thesis_Project/src/ra_target_selection/structure_candidates.py
++      - Thesis_Project/src/ra_target_selection/structure_quality.py
++      - Thesis_Project/tests/test_structure_quality_and_dedup.py
++      - .github/workflows/a5-structure-quality.yml
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++jobs:
++  a5-tests:
++    runs-on: ubuntu-latest
++    steps:
++      - name: Check out source
++        uses: actions/checkout@v4
++      - name: Set up Python
++        uses: actions/setup-python@v5
++        with:
++          python-version: "3.12"
++      - name: Install the frozen Wave 1A environment
++        working-directory: Thesis_Project
++        run: |
++          python -m pip install --upgrade pip
++          python -m pip install -r configs/requirements_wave1a.lock
++          python -m pip install --no-deps -e .
++      - name: Run A5 structure-quality contract tests
++        working-directory: Thesis_Project
++        run: python -m pytest -o addopts='' tests/test_structure_quality_and_dedup.py
+
+diff --git a/Thesis_Project/src/ra_target_selection/structure_candidates.py b/Thesis_Project/src/ra_target_selection/structure_candidates.py
+new file mode 100644
+--- /dev/null
++++ b/Thesis_Project/src/ra_target_selection/structure_candidates.py
+@@ -0,0 +1,175 @@
++"""Deterministic experimental structure discovery, ranking, and ligand-instance selection (A5)."""
++
++from __future__ import annotations
++
++import math
++from collections.abc import Iterable, Mapping
++from typing import Any
++
++from common.hashing import ContractError
++
++
++class StructureCandidateContractError(ContractError):
++    """Raised when a structure candidate violates the frozen S3A input contract."""
++
++    exit_code = 2
++
++
++_COVALENT_MARKERS = {"COVALENT", "COVALENT_EXCLUDED_FROM_NONCOVALENT_DOCKING"}
++_COVERAGE_ORDER = {"HIGH": 3, "MEDIUM": 2, "LOW": 1, "UNCLASSIFIED": 0}
++
++
++def _section(config: Mapping[str, Any] | None) -> Mapping[str, Any]:
++    if config is None:
++        return {}
++    if not isinstance(config, Mapping):
++        raise StructureCandidateContractError("config must be a mapping")
++    value = config.get("structure", config)
++    if not isinstance(value, Mapping):
++        raise StructureCandidateContractError("config.structure must be a mapping")
++    return value
++
++
++def _finite_number(value: Any, *, label: str, allow_none: bool = False) -> float | None:
++    if value is None and allow_none:
++        return None
++    if isinstance(value, bool):
++        raise StructureCandidateContractError(f"{label} must be a finite number")
++    try:
++        number = float(value)
++    except (TypeError, ValueError) as exc:
++        raise StructureCandidateContractError(f"{label} must be a finite number") from exc
++    if not math.isfinite(number):
++        raise StructureCandidateContractError(f"{label} must be finite")
++    return number
++
++
++def classify_coverage_tier(candidate: Mapping[str, Any]) -> str:
++    """Apply the frozen v2 coverage thresholds without imposing a protein-length floor."""
++    coverage = _finite_number(candidate.get("coverage_fraction"), label="coverage_fraction", allow_none=True)
++    residues = _finite_number(candidate.get("covered_residues"), label="covered_residues", allow_none=True)
++    coverage = coverage or 0.0
++    residues = residues or 0.0
++    if coverage >= 0.5 or residues >= 200:
++        return "HIGH"
++    if coverage >= 0.2 or residues >= 80:
++        return "MEDIUM"
++    if coverage >= 0.15 or residues >= 20:
++        return "LOW"
++    return "UNCLASSIFIED"
++
++
++def rank_structure_candidates(
++    candidates: Iterable[Mapping[str, Any]],
++    *,
++    config: Mapping[str, Any] | None = None,
++) -> list[dict[str, Any]]:
++    """Return a stable queue ordered by domain applicability, covalency, coverage, CCD, resolution, ID."""
++    section = _section(config)
++    prefer_noncovalent = section.get("prefer_noncovalent_structures", True)
++    if not isinstance(prefer_noncovalent, bool):
++        raise StructureCandidateContractError("prefer_noncovalent_structures must be boolean")
++    rows: list[dict[str, Any]] = []
++    seen_keys: set[tuple[str, str]] = set()
++    for index, raw in enumerate(candidates):
++        if not isinstance(raw, Mapping):
++            raise StructureCandidateContractError(f"candidate {index} must be an object")
++        row = dict(raw)
++        pdb_id = row.get("pdb_id")
++        target_id = row.get("target_id")
++        if not isinstance(pdb_id, str) or not pdb_id.strip():
++            raise StructureCandidateContractError(f"candidate {index} has no opaque pdb_id")
++        if not isinstance(target_id, str) or not target_id.strip():
++            raise StructureCandidateContractError(f"candidate {index} has no target_id")
++        key = (target_id.strip(), pdb_id.strip().upper())
++        if key in seen_keys:
++            continue
++        seen_keys.add(key)
++        row["pdb_id"] = pdb_id.strip()
++        row["coverage_tier"] = classify_coverage_tier(row)
++        row["coverage_rank"] = _COVERAGE_ORDER[row["coverage_tier"]]
++        row["functional_domain_applicable"] = row.get("functional_domain_applicable") is True
++        covalent = str(row.get("covalent_status", "NON_COVALENT")).upper() in _COVALENT_MARKERS
++        row["covalent_sort_rank"] = 1 if covalent and prefer_noncovalent else 0
++        row["ccd_screen_confidence"] = _finite_number(
++            row.get("ccd_screen_confidence", 0.0), label="ccd_screen_confidence"
++        )
++        row["resolution_A"] = _finite_number(
++            row.get("resolution_A"), label="resolution_A", allow_none=True
++        )
++        rows.append(row)
++
++    rows.sort(
++        key=lambda row: (
++            not row["functional_domain_applicable"],
++            row["covalent_sort_rank"],
++            -row["coverage_rank"],
++            -float(row["ccd_screen_confidence"]),
++            row["resolution_A"] is None,
++            row["resolution_A"] if row["resolution_A"] is not None else math.inf,
++            row["pdb_id"].casefold(),
++            row["pdb_id"],
++        )
++    )
++    for rank, row in enumerate(rows, start=1):
++        row["queue_rank"] = rank
++    return rows
++
++
++def should_expand_review_scope(
++    *,
++    qualified_model_count: int,
++    reviewed_count: int,
++    total_count: int,
++) -> bool:
++    """Expand Top-10 to Top-30 only when the first scope yields zero qualified models."""
++    values = (qualified_model_count, reviewed_count, total_count)
++    if any(isinstance(value, bool) or not isinstance(value, int) or value < 0 for value in values):
++        raise StructureCandidateContractError("review counts must be non-negative integers")
++    if reviewed_count > total_count or qualified_model_count > reviewed_count:
++        raise StructureCandidateContractError("review counts are internally inconsistent")
++    return qualified_model_count == 0 and reviewed_count >= 10 and total_count > reviewed_count
++
++
++def choose_ligand_instance(instances: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
++    """Select one exact ligand instance by occupancy, then stable locator/altloc ordering."""
++    rows: list[dict[str, Any]] = []
++    for index, raw in enumerate(instances):
++        if not isinstance(raw, Mapping):
++            raise StructureCandidateContractError(f"ligand instance {index} must be an object")
++        row = dict(raw)
++        for field in ("entity_id", "label_asym_id", "auth_asym_id", "residue_number", "ccd_id"):
++            if field not in row or row[field] is None or str(row[field]).strip() == "":
++                raise StructureCandidateContractError(f"ligand instance is missing {field}")
++        occupancy = _finite_number(row.get("occupancy", 0.0), label="occupancy")
++        if occupancy < 0 or occupancy > 1:
++            raise StructureCandidateContractError("ligand occupancy must be within [0, 1]")
++        row["occupancy"] = occupancy
++        row["altloc"] = row.get("altloc")
++        rows.append(row)
++    if not rows:
++        raise StructureCandidateContractError("at least one ligand instance is required")
++    rows.sort(
++        key=lambda row: (
++            -row["occupancy"],
++            str(row["entity_id"]),
++            str(row["label_asym_id"]),
++            str(row["auth_asym_id"]),
++            int(row["residue_number"]),
++            str(row.get("altloc") or ""),
++            str(row["ccd_id"]),
++        )
++    )
++    selected = rows[0]
++    return {key: value for key, value in selected.items() if key != "occupancy"} | {
++        "occupancy": selected["occupancy"]
++    }
++
++
++__all__ = [
++    "StructureCandidateContractError",
++    "classify_coverage_tier",
++    "choose_ligand_instance",
++    "rank_structure_candidates",
++    "should_expand_review_scope",
++]
+
+diff --git a/Thesis_Project/src/ra_target_selection/structure_quality.py b/Thesis_Project/src/ra_target_selection/structure_quality.py
+new file mode 100644
+--- /dev/null
++++ b/Thesis_Project/src/ra_target_selection/structure_quality.py
+@@ -0,0 +1,464 @@
++"""Strict M4 Holo gates, structure quality, covalent/site review, and pocket diversity (A5)."""
++
++from __future__ import annotations
++
++import math
++from collections.abc import Iterable, Mapping
++from typing import Any
++
++from common.hashing import ContractError
++from ra_target_selection.curation import CurationSignatureError, validate_curation_decision
++from ra_target_selection.structure_candidates import StructureCandidateContractError
++
++
++class StructureQualityContractError(ContractError):
++    """Raised when structure quality evidence or review inputs violate the frozen contract."""
++
++    exit_code = 2
++
++
++_SHA256_FIELDS = ("input_hash", "m4_decision_hash")
++_ALLOWED_SITE_TYPES = {"ORTHOSTERIC", "ALLOSTERIC"}
++
++
++
++_LIGAND_ROLE_PRIORITY = {
++    "PHARMACOLOGICAL_SMALL_MOLECULE": 0,
++    "HEME": 1,
++    "COFACTOR": 2,
++    "METAL": 3,
++    "SOLVENT": 4,
++    "BUFFER_ADDITIVE": 5,
++    "PEPTIDE": 6,
++}
++
++
++def classify_ligand_components(components: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
++    """Separate drug-like pharmacological ligands from heme, cofactors, metals and additives."""
++    rows: list[dict[str, Any]] = []
++    seen: set[tuple[str, str]] = set()
++    for index, component in enumerate(components):
++        if not isinstance(component, Mapping):
++            raise StructureQualityContractError(f"ligand component {index} must be an object")
++        row = dict(component)
++        ccd_id = row.get("ccd_id")
++        role = row.get("component_role")
++        if not isinstance(ccd_id, str) or not ccd_id.strip():
++            raise StructureQualityContractError(f"ligand component {index} requires ccd_id")
++        if role not in _LIGAND_ROLE_PRIORITY:
++            raise StructureQualityContractError(f"unsupported component_role {role!r}")
++        key = (ccd_id.strip().upper(), str(row.get("instance_id", "")))
++        if key in seen:
++            continue
++        seen.add(key)
++        row["ccd_id"] = ccd_id.strip().upper()
++        rows.append(row)
++    pharmacological = [
++        row for row in rows
++        if row["component_role"] == "PHARMACOLOGICAL_SMALL_MOLECULE"
++        and row.get("is_organic") is True
++        and row.get("is_polymer") is not True
++        and row.get("is_peptide") is not True
++    ]
++    retained_supporting = [
++        row for row in rows if row["component_role"] != "PHARMACOLOGICAL_SMALL_MOLECULE"
++    ]
++    return {
++        "has_pharmacological_ligand": bool(pharmacological),
++        "pharmacological_ligands": sorted(
++            pharmacological, key=lambda row: (row["ccd_id"], str(row.get("instance_id", "")))
++        ),
++        "retained_supporting_components": sorted(
++            retained_supporting, key=lambda row: (row["component_role"], row["ccd_id"])
++        ),
++        "rejected_as_heme_or_cofactor_only": not pharmacological,
++        "reason_code": None if pharmacological else "NO_PHARMACOLOGICAL_SMALL_MOLECULE",
++    }
++
++
++def _section(config: Mapping[str, Any] | None) -> Mapping[str, Any]:
++    if config is None:
++        return {}
++    if not isinstance(config, Mapping):
++        raise StructureQualityContractError("config must be a mapping")
++    section = config.get("structure", config)
++    if not isinstance(section, Mapping):
++        raise StructureQualityContractError("config.structure must be a mapping")
++    return section
++
++
++def _review_is_approved(
++    review: Mapping[str, Any] | None,
++    *,
++    target_id: str,
++    evidence_hash: str | None,
++    approved_human_reviewer_ids: Iterable[str],
++    required_marker: str | None = None,
++) -> bool:
++    if not isinstance(review, Mapping) or not evidence_hash:
++        return False
++    try:
++        validated = validate_curation_decision(
++            review,
++            expected_evidence_hash=evidence_hash,
++            approved_human_reviewer_ids=approved_human_reviewer_ids,
++        )
++    except CurationSignatureError:
++        return False
++    if validated["target_id"] != target_id or validated["decision"] != "APPROVE":
++        return False
++    if required_marker and required_marker.casefold() not in validated["review_reason"].casefold():
++        return False
++    return True
++
++
++def _m4_gate(m4: Any) -> tuple[bool, list[str]]:
++    if not isinstance(m4, Mapping):
++        return False, ["M4_EVIDENCE_MISSING"]
++    checks = {
++        "status": m4.get("status") == "COMPLETED",
++        "effective_decision_status": m4.get("effective_decision_status") == "ACCEPT",
++        "ligand_status": m4.get("ligand_status") == "CONFIRMED",
++        "needs_human_review": m4.get("needs_human_review") is False,
++        "curation_mode": m4.get("curation_mode") != "hybrid_deterministic_fallback",
++        "receptor_nonempty": m4.get("receptor_nonempty") is True,
++        "ligand_nonempty": m4.get("ligand_nonempty") is True,
++        "receptor_sha256_valid": m4.get("receptor_sha256_valid") is True,
++        "ligand_sha256_valid": m4.get("ligand_sha256_valid") is True,
++        "decision_valid": m4.get("decision_valid") is True,
++        "evidence_valid": m4.get("evidence_valid") is True,
++        "mode_b_overall_valid": m4.get("mode_b_overall_valid") is True,
++    }
++    failed = [f"M4_GATE_{name.upper()}" for name, passed in checks.items() if not passed]
++    return not failed, failed
++
++
++def _is_cryo_em(method: Any) -> bool:
++    normalized = str(method or "").casefold().replace("-", "").replace("_", "")
++    return "electron microscopy" in normalized or "cryoem" in normalized or "cryo em" in normalized
++
++
++def assess_structure_quality(
++    candidate: Mapping[str, Any],
++    *,
++    config: Mapping[str, Any] | None = None,
++    human_review: Mapping[str, Any] | None = None,
++    human_exception: Mapping[str, Any] | None = None,
++    approved_human_reviewer_ids: Iterable[str] = (),
++) -> dict[str, Any]:
++    """Apply M4 strict Holo, covalent, explicit-site, and Q1/Q2/QX gates."""
++    if not isinstance(candidate, Mapping):
++        raise StructureQualityContractError("candidate must be an object")
++    row = dict(candidate)
++    section = _section(config)
++    target_id = row.get("target_id")
++    if not isinstance(target_id, str) or not target_id.strip():
++        raise StructureQualityContractError("target_id is required")
++    site_type = row.get("site_type")
++    if site_type not in _ALLOWED_SITE_TYPES:
++        raise StructureCandidateContractError("site_type must be explicitly ORTHOSTERIC or ALLOSTERIC")
++    for field in _SHA256_FIELDS:
++        value = row.get(field)
++        if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
++            raise StructureCandidateContractError(f"{field} must be a lowercase SHA-256 digest")
++
++    gate_pass, gate_reasons = _m4_gate(row.get("m4"))
++    reasons = list(gate_reasons)
++    covalent_detected = (
++        row.get("struct_conn_covalent") is True
++        or row.get("literature_covalent_confirmed") is True
++        or str(row.get("covalent_status", "")).upper() in {"COVALENT", "TRUE"}
++    )
++    covalent_status = "NON_COVALENT"
++    covalent_exception = False
++    if covalent_detected:
++        evidence_hash = row.get("review_evidence_hash")
++        covalent_exception = _review_is_approved(
++            human_exception,
++            target_id=target_id,
++            evidence_hash=evidence_hash,
++            approved_human_reviewer_ids=approved_human_reviewer_ids,
++            required_marker="COVALENT_HUMAN_EXCEPTION",
++        )
++        if covalent_exception:
++            covalent_status = "COVALENT_HUMAN_EXCEPTION"
++        else:
++            covalent_status = "COVALENT_EXCLUDED_FROM_NONCOVALENT_DOCKING"
++            reasons.append("COVALENT_EXCLUDED_FROM_NONCOVALENT_DOCKING")
++
++    resolution = row.get("resolution_A")
++    try:
++        resolution = float(resolution) if resolution is not None else None
++    except (TypeError, ValueError) as exc:
++        raise StructureQualityContractError("resolution_A must be numeric or null") from exc
++    if resolution is not None and (not math.isfinite(resolution) or resolution <= 0):
++        raise StructureQualityContractError("resolution_A must be positive and finite")
++
++    review_reasons: list[str] = []
++    method = row.get("experimental_method")
++    if _is_cryo_em(method):
++        review_reasons.append("CRYO_EM_LOCAL_QUALITY_REVIEW_REQUIRED")
++    elif str(method or "").upper() in {"X-RAY DIFFRACTION", "X-RAY", "XRAY"}:
++        preferred = float(section.get("xray_preferred_resolution_A", 3.0))
++        if resolution is None:
++            review_reasons.append("X_RAY_RESOLUTION_MISSING")
++        elif resolution > preferred:
++            review_reasons.append("X_RAY_RESOLUTION_OVER_PREFERRED")
++    elif resolution is None:
++        review_reasons.append("EXPERIMENTAL_RESOLUTION_MISSING")
++
++    flank = int(section.get("gap_review_sequence_flank", 2))
++    pocket_positions = set(row.get("pocket_residue_positions", []))
++    gap_positions = set(row.get("pocket_missing_residue_positions", []))
++    mutation_positions = set(row.get("pocket_mutation_positions", []))
++    if pocket_positions:
++        relevant_gaps = {
++            gap for gap in gap_positions
++            if any(abs(int(gap) - int(position)) <= flank for position in pocket_positions)
++        }
++        relevant_mutations = {
++            mutation for mutation in mutation_positions
++            if any(abs(int(mutation) - int(position)) <= flank for position in pocket_positions)
++        }
++    else:
++        relevant_gaps = gap_positions
++        relevant_mutations = mutation_positions
++    if relevant_gaps:
++        review_reasons.append("POCKET_FLANK_GAP_REVIEW_REQUIRED")
++    if relevant_mutations:
++        review_reasons.append("POCKET_CATALYTIC_MUTATION_REVIEW_REQUIRED")
++
++    quality_review_ok = _review_is_approved(
++        human_review,
++        target_id=target_id,
++        evidence_hash=row.get("review_evidence_hash"),
++        approved_human_reviewer_ids=approved_human_reviewer_ids,
++    )
++    exception_review_ok = not covalent_detected or covalent_exception
++    quality_exception_present = bool(review_reasons)
++    if not gate_pass or not exception_review_ok:
++        grade = "QX"
++    elif quality_exception_present and not quality_review_ok:
++        grade = "QX"
++        reasons.extend(review_reasons)
++    elif quality_exception_present or covalent_exception:
++        grade = "Q2"
++    else:
++        grade = "Q1"
++
++    passed = grade in {"Q1", "Q2"}
++    return {
++        "target_id": target_id,
++        "pdb_id": row.get("pdb_id"),
++        "site_type": site_type,
++        "covalent_status": covalent_status,
++        "structure_grade": grade,
++        "stage_status": "PASS" if passed else ("PENDING_REVIEW" if gate_pass and (quality_exception_present or covalent_detected) else "FAIL"),
++        "reason_codes": sorted(set(reasons)),
++        "review_reason_codes": sorted(set(review_reasons)),
++        "m4_gate_pass": gate_pass,
++        "quality_review_approved": quality_review_ok,
++        "covalent_exception_approved": covalent_exception,
++        "input_hash": row["input_hash"],
++        "m4_decision_hash": row["m4_decision_hash"],
++    }
++
++
++def _scaffold(smiles: Any) -> str | None:
++    if not isinstance(smiles, str) or not smiles.strip():
++        return None
++    try:
++        from rdkit import Chem
++        from rdkit.Chem.Scaffolds import MurckoScaffold
++    except ImportError as exc:
++        raise StructureQualityContractError("RDKit is required for Bemis-Murcko scaffold comparison") from exc
++    molecule = Chem.MolFromSmiles(smiles)
++    if molecule is None:
++        raise StructureQualityContractError(f"Invalid ligand_smiles: {smiles!r}")
++    scaffold = MurckoScaffold.GetScaffoldForMol(molecule)
++    return Chem.MolToSmiles(scaffold, canonical=True, isomericSmiles=True)
++
++
++def _kabsch_rmsd(left: list[list[float]], right: list[list[float]]) -> float:
++    import numpy as np
++
++    a = np.asarray(left, dtype=float)
++    b = np.asarray(right, dtype=float)
++    if a.shape != b.shape or a.ndim != 2 or a.shape[1] != 3:
++        raise StructureQualityContractError("aligned C-alpha coordinates must have matching Nx3 shapes")
++    if not np.isfinite(a).all() or not np.isfinite(b).all():
++        raise StructureQualityContractError("C-alpha coordinates must be finite")
++    a_center = a.mean(axis=0)
++    b_center = b.mean(axis=0)
++    a0 = a - a_center
++    b0 = b - b_center
++    covariance = a0.T @ b0
++    u, _, vt = np.linalg.svd(covariance)
++    correction = np.eye(3)
++    correction[2, 2] = np.linalg.det(u @ vt)
++    rotation = u @ correction @ vt
++    aligned = a0 @ rotation
++    return float(np.sqrt(np.mean(np.sum((aligned - b0) ** 2, axis=1))))
++
++
++def compare_candidate_diversity(
++    left: Mapping[str, Any],
++    right: Mapping[str, Any],
++    *,
++    config: Mapping[str, Any] | None = None,
++) -> dict[str, Any]:
++    """Compare mapped pocket residues, bidirectional coverage, Kabsch RMSD, scaffold and site."""
++    section = _section(config)
++    a_ids = list(left.get("pocket_residue_ids", []))
++    b_ids = list(right.get("pocket_residue_ids", []))
++    a_set, b_set = set(a_ids), set(b_ids)
++    union = a_set | b_set
++    intersection = a_set & b_set
++    jaccard = len(intersection) / len(union) if union else 0.0
++    common = len(intersection)
++    min_common = int(section.get("duplicate_pocket_common_residues_min", 10))
++    if common < min_common:
++        return {"diversity_status": "DIVERSITY_UNRESOLVED", "pocket_jaccard": jaccard,
++                "common_residues": common, "ca_rmsd_A": None, "reason_code": "INSUFFICIENT_COMMON_POCKET_RESIDUES"}
++    a_coords = left.get("pocket_ca_coordinates")
++    b_coords = right.get("pocket_ca_coordinates")
++    if not isinstance(a_coords, list) or not isinstance(b_coords, list):
++        return {"diversity_status": "DIVERSITY_UNRESOLVED", "pocket_jaccard": jaccard,
++                "common_residues": common, "ca_rmsd_A": None, "reason_code": "POCKET_CA_COORDINATES_MISSING"}
++    a_map = dict(zip(a_ids, a_coords, strict=False))
++    b_map = dict(zip(b_ids, b_coords, strict=False))
++    if any(key not in a_map or key not in b_map for key in intersection):
++        return {"diversity_status": "DIVERSITY_UNRESOLVED", "pocket_jaccard": jaccard,
++                "common_residues": common, "ca_rmsd_A": None, "reason_code": "POCKET_CA_MAPPING_INCOMPLETE"}
++    try:
++        rmsd = _kabsch_rmsd([a_map[key] for key in sorted(intersection)],
++                            [b_map[key] for key in sorted(intersection)])
++    except (ValueError, TypeError, StructureQualityContractError):
++        return {"diversity_status": "DIVERSITY_UNRESOLVED", "pocket_jaccard": jaccard,
++                "common_residues": common, "ca_rmsd_A": None, "reason_code": "POCKET_CA_ALIGNMENT_UNRESOLVED"}
++    a_coverage = common / len(a_set) if a_set else 0.0
++    b_coverage = common / len(b_set) if b_set else 0.0
++    bidir = min(a_coverage, b_coverage)
++    same_site = left.get("site_type") == right.get("site_type")
++    same_state = left.get("structure_state", "UNKNOWN") == right.get("structure_state", "UNKNOWN")
++    same_scaffold = _scaffold(left.get("ligand_smiles")) == _scaffold(right.get("ligand_smiles"))
++    key_difference = bool(set(left.get("key_sidechain_differences", [])) | set(right.get("key_sidechain_differences", [])))
++    duplicate = (
++        jaccard >= float(section.get("duplicate_pocket_jaccard_min", 0.8))
++        and common >= min_common
++        and bidir >= float(section.get("duplicate_pocket_bidirectional_coverage_min", 0.8))
++        and rmsd <= float(section.get("duplicate_pocket_ca_rmsd_max_A", 1.0))
++        and same_scaffold
++        and same_site
++        and same_state
++        and not key_difference
++    )
++    return {
++        "diversity_status": "DUPLICATE_CANDIDATE" if duplicate else "DIVERSE_INCREMENT",
++        "pocket_jaccard": jaccard,
++        "common_residues": common,
++        "bidirectional_coverage": bidir,
++        "ca_rmsd_A": rmsd,
++        "same_scaffold": same_scaffold,
++        "same_site_type": same_site,
++        "same_structure_state": same_state,
++        "reason_code": "ALL_DUPLICATE_CRITERIA_MET" if duplicate else "INFORMATIONAL_DIFFERENCE",
++    }
++
++
++def build_structure_plan_fragment(
++    target_id: str,
++    candidates: Iterable[Mapping[str, Any]],
++    *,
++    max_models: int = 3,
++    production_attempts: Mapping[str, str] | None = None,
++) -> dict[str, Any]:
++    """Build the target-level ordered candidate fragment with no duplicate PDB IDs and explicit tail policy."""
++    if not isinstance(target_id, str) or not target_id.strip():
++        raise StructureCandidateContractError("target_id is required")
++    if isinstance(max_models, bool) or not isinstance(max_models, int) or not 1 <= max_models <= 3:
++        raise StructureCandidateContractError("max_models must be an integer from 1 to 3")
++    rows = [dict(row) for row in candidates]
++    seen: set[str] = set()
++    for row in rows:
++        pdb_id = row.get("pdb_id")
++        if not isinstance(pdb_id, str) or not pdb_id.strip():
++            raise StructureCandidateContractError("every candidate requires an opaque pdb_id")
++        key = pdb_id.strip().upper()
++        if key in seen:
++            raise StructureCandidateContractError(f"duplicate pdb_id {pdb_id!r} for {target_id!r}")
++        seen.add(key)
++        if row.get("target_id") != target_id:
++            raise StructureCandidateContractError("candidate target_id does not match plan target_id")
++        for field in ("input_hash", "m4_decision_hash"):
++            value = row.get(field)
++            if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
++                raise StructureCandidateContractError(f"{field} must be a lowercase SHA-256 digest")
++        if row.get("site_type") not in _ALLOWED_SITE_TYPES:
++            raise StructureCandidateContractError("site_type must be explicit")
++        if not isinstance(row.get("ligand_instance_locator"), Mapping):
++            raise StructureCandidateContractError("ligand_instance_locator is required")
++
++    attempts = dict(production_attempts or {})
++    selected: list[dict[str, Any]] = []
++    status_by_pdb: dict[str, str] = {}
++    previous: list[dict[str, Any]] = []
++    for row in rows:
++        pdb_id = row["pdb_id"]
++        if len(selected) >= max_models:
++            status_by_pdb[pdb_id] = "NOT_ATTEMPTED_POLICY"
++            continue
++        quality = assess_structure_quality(row)
++        if quality["structure_grade"] not in {"Q1", "Q2"}:
++            status_by_pdb[pdb_id] = quality["reason_codes"][0] if quality["reason_codes"] else "STRUCTURE_QUALITY_UNRESOLVED"
++            continue
++        duplicate = False
++        unresolved = False
++        for chosen in previous:
++            diversity = compare_candidate_diversity(chosen, row)
++            if diversity["diversity_status"] == "DUPLICATE_CANDIDATE":
++                duplicate = True
++                break
++            if diversity["diversity_status"] == "DIVERSITY_UNRESOLVED":
++                unresolved = True
++        if duplicate:
++            status_by_pdb[pdb_id] = "DUPLICATE_CANDIDATE"
++            continue
++        if unresolved:
++            status_by_pdb[pdb_id] = "DIVERSITY_UNRESOLVED"
++            continue
++        attempt = attempts.get(pdb_id, "NOT_ATTEMPTED")
++        if attempt != "PASS":
++            status_by_pdb[pdb_id] = "PRODUCTION_FAILED" if attempt == "FAIL" else "NOT_ATTEMPTED_POLICY"
++            continue
++        item = {
++            "queue_rank": len(selected) + 1,
++            "pdb_id": pdb_id,
++            "input_hash": row["input_hash"],
++            "target_chain_ids": row.get("target_chain_ids", []),
++            "ligand_instance_locator": dict(row["ligand_instance_locator"]),
++            "site_type": row["site_type"],
++            "covalent_status": quality["covalent_status"],
++            "structure_grade": quality["structure_grade"],
++            "m4_decision_hash": row["m4_decision_hash"],
++            "diversity_status": "PRIMARY_MODEL" if not selected else "DIVERSE_INCREMENT",
++            "selected": True,
++        }
++        selected.append(item)
++        previous.append(row)
++        status_by_pdb[pdb_id] = "SELECTED"
++    return {
++        "target_id": target_id,
++        "max_models": max_models,
++        "ordered_candidates": selected,
++        "candidate_status_by_pdb": status_by_pdb,
++        "selected_model_count": len(selected),
++    }
++
++
++__all__ = [
++    "StructureQualityContractError",
++    "assess_structure_quality",
++    "build_structure_plan_fragment",
++    "compare_candidate_diversity",
++]
+
+diff --git a/Thesis_Project/tests/test_structure_quality_and_dedup.py b/Thesis_Project/tests/test_structure_quality_and_dedup.py
+new file mode 100644
+--- /dev/null
++++ b/Thesis_Project/tests/test_structure_quality_and_dedup.py
+@@ -0,0 +1,278 @@
++from __future__ import annotations
++
++import hashlib
++
++import pytest
++
++from ra_target_selection.structure_candidates import (
++    StructureCandidateContractError,
++    choose_ligand_instance,
++    rank_structure_candidates,
++    should_expand_review_scope,
++)
++from ra_target_selection.curation import seal_curation_decision
++from ra_target_selection.structure_quality import (
++    assess_structure_quality,
++    classify_ligand_components,
++    build_structure_plan_fragment,
++    compare_candidate_diversity,
++)
++
++
++def digest(value: str) -> str:
++    return hashlib.sha256(value.encode("utf-8")).hexdigest()
++
++
++def human_review(*, target_id: str = "UP:P12345", evidence_hash: str | None = None,
++                 decision_id: str = "review-1", reason: str = "Reviewed evidence.") -> dict:
++    return seal_curation_decision({
++        "decision_id": decision_id,
++        "target_id": target_id,
++        "evidence_id": "evidence-1",
++        "evidence_hash": evidence_hash or digest("review-evidence"),
++        "decision": "APPROVE",
++        "reviewer_id": "PI-001",
++        "reviewer_profile": "human",
++        "reviewed_at": "2026-12-13T12:00:00Z",
++        "review_reason": reason,
++    })
++
++
++def candidate(**overrides):
++    row = {
++        "target_id": "UP:P12345",
++        "pdb_id": "8ABC",
++        "input_hash": digest("raw-8ABC"),
++        "target_chain_ids": ["A"],
++        "coverage_fraction": 0.75,
++        "bidirectional_coverage": 0.9,
++        "functional_domain_applicable": True,
++        "covalent_status": "NON_COVALENT",
++        "ccd_screen_confidence": 0.9,
++        "resolution_A": 2.4,
++        "experimental_method": "X-RAY DIFFRACTION",
++        "site_type": "ORTHOSTERIC",
++        "ligand_instance_locator": {
++            "entity_id": "2",
++            "label_asym_id": "B",
++            "auth_asym_id": "B",
++            "residue_number": 501,
++            "ccd_id": "LIG",
++        },
++        "m4": {
++            "status": "COMPLETED",
++            "effective_decision_status": "ACCEPT",
++            "ligand_status": "CONFIRMED",
++            "needs_human_review": False,
++            "curation_mode": "deterministic",
++            "receptor_nonempty": True,
++            "ligand_nonempty": True,
++            "receptor_sha256_valid": True,
++            "ligand_sha256_valid": True,
++            "decision_valid": True,
++            "evidence_valid": True,
++            "mode_b_overall_valid": True,
++        },
++        "pocket_residue_ids": ["A:10", "A:11", "A:12", "A:13", "A:14", "A:15",
++                               "A:16", "A:17", "A:18", "A:19", "A:20", "A:21"],
++        "pocket_ca_coordinates": [[float(i), float(i % 3), 0.0] for i in range(12)],
++        "pocket_bfactor_mean": 20.0,
++        "pocket_missing_residue_positions": [],
++        "pocket_mutation_positions": [],
++        "struct_conn_covalent": False,
++        "literature_covalent_confirmed": False,
++        "ligand_smiles": "CCO",
++        "key_atoms_complete": True,
++        "site_evidence_verified": True,
++        "m4_decision_hash": digest("m4-decision"),
++        "review_evidence_hash": digest("review-evidence"),
++    }
++    row.update(overrides)
++    return row
++
++
++def test_structure_sort_is_deterministic_and_prefers_functional_domain_then_non_covalent():
++    rows = [
++        candidate(pdb_id="ZZZZ", functional_domain_applicable=False),
++        candidate(pdb_id="BBBB", covalent_status="COVALENT"),
++        candidate(pdb_id="AAAA", resolution_A=2.8),
++        candidate(pdb_id="CCCC", coverage_fraction=0.95, resolution_A=None),
++    ]
++    ranked = rank_structure_candidates(rows, config={
++        "structure": {"prefer_noncovalent_structures": True}
++    })
++    assert [item["pdb_id"] for item in ranked] == ["AAAA", "CCCC", "BBBB", "ZZZZ"]
++    assert [item["queue_rank"] for item in ranked] == [1, 2, 3, 4]
++
++
++def test_coverage_tiers_follow_frozen_v2_thresholds_and_short_domain_not_length_filtered():
++    rows = [
++        candidate(pdb_id="HIGH", coverage_fraction=0.55, bidirectional_coverage=0.5,
++                  sequence_length=80, covered_residues=44),
++        candidate(pdb_id="MED", coverage_fraction=0.25, bidirectional_coverage=0.3),
++        candidate(pdb_id="LOW", coverage_fraction=0.16, bidirectional_coverage=0.2),
++    ]
++    ranked = rank_structure_candidates(rows, config={"structure": {}})
++    assert [item["coverage_tier"] for item in ranked] == ["HIGH", "MEDIUM", "LOW"]
++
++
++def test_t20_top30_expansion_only_when_top10_has_zero_qualified_models():
++    assert should_expand_review_scope(qualified_model_count=0, reviewed_count=10, total_count=25)
++    assert not should_expand_review_scope(qualified_model_count=1, reviewed_count=10, total_count=25)
++    assert not should_expand_review_scope(qualified_model_count=0, reviewed_count=25, total_count=25)
++
++
++def test_ligand_altloc_prefers_highest_occupancy_then_stable_altloc_tiebreak():
++    selected = choose_ligand_instance([
++        {"entity_id":"2","label_asym_id":"B","auth_asym_id":"B","residue_number":501,
++         "ccd_id":"LIG","altloc":"B","occupancy":0.7},
++        {"entity_id":"2","label_asym_id":"B","auth_asym_id":"B","residue_number":501,
++         "ccd_id":"LIG","altloc":"A","occupancy":0.7},
++        {"entity_id":"2","label_asym_id":"B","auth_asym_id":"B","residue_number":502,
++         "ccd_id":"LIG","altloc":None,"occupancy":0.9},
++    ])
++    assert selected["residue_number"] == 502
++    tied = choose_ligand_instance([
++        {"entity_id":"2","label_asym_id":"B","auth_asym_id":"B","residue_number":501,
++         "ccd_id":"LIG","altloc":"B","occupancy":0.7},
++        {"entity_id":"2","label_asym_id":"B","auth_asym_id":"B","residue_number":501,
++         "ccd_id":"LIG","altloc":"A","occupancy":0.7},
++    ])
++    assert tied["altloc"] == "A"
++
++
++def test_t13_m4_holo_gate_rejects_empty_ligand_hash_mismatch_and_human_review():
++    for patch in (
++        {"ligand_nonempty": False},
++        {"ligand_sha256_valid": False},
++        {"needs_human_review": True},
++        {"mode_b_overall_valid": False},
++    ):
++        row = candidate()
++        row["m4"].update(patch)
++        result = assess_structure_quality(row, config={"structure": {}})
++        assert result["structure_grade"] == "QX"
++        assert result["stage_status"] == "FAIL"
++
++
++def test_covalent_complex_is_excluded_without_signed_human_exception():
++    row = candidate(struct_conn_covalent=True)
++    result = assess_structure_quality(row, config={"structure": {}})
++    assert result["covalent_status"] == "COVALENT_EXCLUDED_FROM_NONCOVALENT_DOCKING"
++    assert result["structure_grade"] == "QX"
++
++
++def test_covalent_human_exception_can_enter_as_q2_only_with_verified_signature():
++    row = candidate(struct_conn_covalent=True)
++    result = assess_structure_quality(
++        row, config={"structure": {}},
++        human_exception=human_review(reason="COVALENT_HUMAN_EXCEPTION: reviewed covalent exception."),
++        approved_human_reviewer_ids=("PI-001",),
++    )
++    assert result["covalent_status"] == "COVALENT_HUMAN_EXCEPTION"
++    assert result["structure_grade"] == "Q2"
++
++
++def test_missing_site_type_is_contract_error_not_implicit_orthosteric():
++    row = candidate()
++    row["site_type"] = None
++    with pytest.raises(StructureCandidateContractError):
++        assess_structure_quality(row, config={"structure": {}})
++
++
++def test_t14_xray_over_3_angstrom_and_any_cryoem_require_human_review_for_q2():
++    xray = assess_structure_quality(candidate(resolution_A=3.2), config={"structure": {}})
++    cryo = assess_structure_quality(candidate(experimental_method="ELECTRON MICROSCOPY",
++                                              resolution_A=2.0), config={"structure": {}})
++    assert xray["structure_grade"] == "QX"
++    assert xray["review_reason_codes"] == ["X_RAY_RESOLUTION_OVER_PREFERRED"]
++    assert cryo["structure_grade"] == "QX"
++    assert "CRYO_EM_LOCAL_QUALITY_REVIEW_REQUIRED" in cryo["review_reason_codes"]
++
++
++def test_signed_q2_review_promotes_exception_without_relabeling_q1():
++    row = candidate(resolution_A=3.2)
++    result = assess_structure_quality(
++        row, config={"structure": {}},
++        human_review=human_review(reason="Reviewed diffraction and pocket density."),
++        approved_human_reviewer_ids=("PI-001",),
++    )
++    assert result["structure_grade"] == "Q2"
++    assert result["stage_status"] == "PASS"
++
++
++def test_gap_or_catalytic_mutation_within_pocket_flank_requires_review():
++    row = candidate(pocket_missing_residue_positions=[9])
++    result = assess_structure_quality(row, config={"structure": {}})
++    assert result["structure_grade"] == "QX"
++    assert "POCKET_FLANK_GAP_REVIEW_REQUIRED" in result["review_reason_codes"]
++
++
++def test_duplicate_requires_all_frozen_metrics_and_same_site_and_scaffold():
++    left = candidate()
++    right = candidate(pdb_id="8ABD")
++    result = compare_candidate_diversity(left, right, config={"structure": {}})
++    assert result["diversity_status"] == "DUPLICATE_CANDIDATE"
++    assert result["pocket_jaccard"] == 1.0
++    assert result["ca_rmsd_A"] == pytest.approx(0.0)
++    right["site_type"] = "ALLOSTERIC"
++    assert compare_candidate_diversity(left, right, config={"structure": {}})["diversity_status"] == "DIVERSE_INCREMENT"
++
++
++def test_insufficient_common_residues_is_unresolved_not_duplicate_or_diverse():
++    left = candidate(pocket_residue_ids=["A:1","A:2","A:3"])
++    right = candidate(pdb_id="8ABD", pocket_residue_ids=["A:1","A:2","A:3"])
++    result = compare_candidate_diversity(left, right, config={"structure": {}})
++    assert result["diversity_status"] == "DIVERSITY_UNRESOLVED"
++
++
++def test_plan_fragment_rejects_duplicate_pdb_and_requires_hash_site_and_locator():
++    rows = [candidate(pdb_id="8ABC"), candidate(pdb_id="8ABC")]
++    with pytest.raises(StructureCandidateContractError):
++        build_structure_plan_fragment("UP:P12345", rows, max_models=3)
++    row = candidate()
++    del row["input_hash"]
++    with pytest.raises(StructureCandidateContractError):
++        build_structure_plan_fragment("UP:P12345", [row], max_models=3)
++
++
++def test_t19_queue_backfills_failed_and_duplicate_candidates_then_marks_tail_policy():
++    rows = [
++        candidate(pdb_id="8AAA", m4={"status":"COMPLETED","effective_decision_status":"ACCEPT",
++                 "ligand_status":"CONFIRMED","needs_human_review":False,"curation_mode":"deterministic",
++                 "receptor_nonempty":True,"ligand_nonempty":True,"receptor_sha256_valid":True,
++                 "ligand_sha256_valid":True,"decision_valid":True,"evidence_valid":True,"mode_b_overall_valid":True}),
++        candidate(pdb_id="8AAB", pocket_residue_ids=["A:1","A:2","A:3"]),
++        candidate(pdb_id="8AAC", m4={"status":"FAILED"}),
++        candidate(pdb_id="8AAD", site_type="ALLOSTERIC"),
++        candidate(pdb_id="8AAE"),
++    ]
++    fragment = build_structure_plan_fragment(
++        "UP:P12345", rows, max_models=2,
++        production_attempts={"8AAA":"PASS","8AAB":"PASS","8AAC":"FAIL","8AAD":"PASS","8AAE":"NOT_ATTEMPTED"},
++    )
++    assert [row["pdb_id"] for row in fragment["ordered_candidates"] if row.get("selected")] == ["8AAA","8AAD"]
++    assert fragment["candidate_status_by_pdb"]["8AAE"] == "NOT_ATTEMPTED_POLICY"
++
++
++
++def test_t12_pharmacological_ligand_is_separated_from_heme_metal_and_buffer():
++    result = classify_ligand_components([
++        {"ccd_id":"HEM","component_role":"HEME","is_organic":True},
++        {"ccd_id":"ZN","component_role":"METAL","is_organic":False},
++        {"ccd_id":"SO4","component_role":"BUFFER_ADDITIVE","is_organic":False},
++        {"ccd_id":"LIG","component_role":"PHARMACOLOGICAL_SMALL_MOLECULE","is_organic":True},
++    ])
++    assert result["has_pharmacological_ligand"] is True
++    assert [row["ccd_id"] for row in result["pharmacological_ligands"]] == ["LIG"]
++    assert {row["ccd_id"] for row in result["retained_supporting_components"]} == {"HEM", "ZN", "SO4"}
++
++
++def test_t12_heme_only_complex_does_not_qualify_as_pharmacological_holo():
++    result = classify_ligand_components([
++        {"ccd_id":"HEM","component_role":"HEME","is_organic":True},
++        {"ccd_id":"ZN","component_role":"METAL","is_organic":False},
++    ])
++    assert result["has_pharmacological_ligand"] is False
++    assert result["rejected_as_heme_or_cofactor_only"] is True
++    assert result["reason_code"] == "NO_PHARMACOLOGICAL_SMALL_MOLECULE"
