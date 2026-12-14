@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from common.hashing import canonical_json_bytes, sha256_bytes
+from common.hashing import ContractError, canonical_json_bytes, sha256_bytes, validate_json_schema
 from m4_benchmark.redundancy import evaluate_redundancy_pairs
 from ra_target_selection.audit import build_candidate_audit
 from ra_target_selection.config import ensure_writable_runtime_dir
@@ -26,9 +26,10 @@ from ra_target_selection.pathways import build_pathway_membership
 
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+_DEFAULT_SNAPSHOT_SCHEMA = _REPOSITORY_ROOT / "schemas" / "offline_replay_snapshot.schema.json"
 
 
-class ReplayContractError(ValueError):
+class ReplayContractError(ContractError):
     """Raised when a frozen replay snapshot is incomplete or violates its contract."""
 
 
@@ -67,12 +68,20 @@ def run_offline_replay(
     *,
     offline: bool,
     plan_schema_path: Path | str | None = None,
+    snapshot_schema_path: Path | str | None = None,
 ) -> dict[str, Any]:
     """Recompute pathway membership, redundancy, panel, plan and audit without any network-capable adapter."""
     if offline is not True:
         raise OfflineReplayViolationError("Decision replay requires explicit offline=True")
     if not isinstance(snapshot, Mapping):
         raise ReplayContractError("snapshot must be a mapping")
+    schema_file = Path(snapshot_schema_path) if snapshot_schema_path is not None else _DEFAULT_SNAPSHOT_SCHEMA
+    validate_json_schema(
+        snapshot,
+        schema_file,
+        error_cls=ReplayContractError,
+        label="Offline replay snapshot schema",
+    )
     if snapshot.get("schema_version") != "1.1":
         raise ReplayContractError("snapshot.schema_version must be 1.1")
 
@@ -331,12 +340,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--plan-schema", type=Path)
+    parser.add_argument("--snapshot-schema", type=Path)
     args = parser.parse_args(argv)
     snapshot = json.loads(args.snapshot.read_text(encoding="utf-8"))
     result = run_offline_replay(
         snapshot,
         offline=args.offline,
         plan_schema_path=args.plan_schema,
+        snapshot_schema_path=args.snapshot_schema,
     )
     path = write_replay_output(result, args.output)
     print(json.dumps({
