@@ -1,12 +1,22 @@
 # Audit evidence package — first batch
 
-This branch contains audit materials for the frozen code state `05337b302636986172815dfd79b7844b51243b26`.
+All materials audit the immutable source commit `05337b302636986172815dfd79b7844b51243b26`.
 
-- `00_BASELINE_OVERVIEW.md`: complete commit list, per-file diff-stat equivalent, protected-boundary inventory, CI evidence and Wave 1B correction.
-- `01_A3_DISEASE_EVIDENCE.diff`: A3 production source, tests and workflow.
-- `02_A4_CHEMISTRY.diff`: A4 production source, tests and workflow.
-- `03_A5_STRUCTURE_QUALITY.diff`: A5 production source, candidate ranking, tests and workflow.
+## First-batch files
 
-The evidence branch is based on the audited HEAD and adds only these review materials. It does not alter `web/ra-kdp-complete`, `main`, or PR #1.
+- [00_BASELINE_OVERVIEW.md](00_BASELINE_OVERVIEW.md) — complete 165-commit list, 62-file diff-stat equivalent, protected-boundary checks, CI runs, dependency evidence and Wave 1B correction.
+- [01_A3_DISEASE_EVIDENCE.diff](01_A3_DISEASE_EVIDENCE.diff) — A3 production source, tests and workflow.
+- [01A_A3_A5_SHARED_CURATION.diff](01A_A3_A5_SHARED_CURATION.diff) — shared curation-signature dependency imported by both A3 and A5.
+- [02_A4_CHEMISTRY.diff](02_A4_CHEMISTRY.diff) — A4 production source, tests and workflow.
+- [03_A5_STRUCTURE_QUALITY.diff](03_A5_STRUCTURE_QUALITY.diff) — A5 candidate ranking, structure-quality engine, tests and workflow.
+- [04_A3_A4_A5_CI_RAW_OUTPUT.txt](04_A3_A4_A5_CI_RAW_OUTPUT.txt) — original GitHub Actions job logs for A3/A4/A5.
 
-Audited source SHA: `05337b302636986172815dfd79b7844b51243b26`
+## Integrity boundary
+
+This evidence branch was created from the exact audited HEAD and contains only review materials. It does not modify `web/ra-kdp-complete`, `main`, or PR #1.
+
+- Audited source SHA: `05337b302636986172815dfd79b7844b51243b26`
+- Evidence branch: `audit/evidence-a3-a5-05337b302636`
+- Evidence branch HEAD: `c3960e79a1677ddb4c0250185b063d1de4f4b164` (after adding the materials listed above)
+
+Review the source SHA in the overview before interpreting any evidence.
