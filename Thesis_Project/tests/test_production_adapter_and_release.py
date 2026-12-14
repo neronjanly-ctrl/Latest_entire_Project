@@ -364,3 +364,34 @@ def test_online_preflight_records_endpoint_failures_without_fabricating_release_
     assert result["network_calls"] == len(result["endpoints"])
     assert result["resolved_config"]["chemistry"]["source_release"] is None
     assert result["resolved_config"]["pathways"]["source_release"] is None
+
+
+
+def test_cli_exposes_all_ten_frozen_ra_ts_commands():
+    from ra_target_selection.cli import build_parser
+
+    parser = build_parser()
+    action = next(action for action in parser._actions if getattr(action, "choices", None))
+    assert set(action.choices) == {
+        "preflight", "discover", "normalize", "evidence", "qualify",
+        "select", "prepare", "validate", "freeze", "replay",
+    }
+
+
+def test_cli_prepare_is_explicitly_blocked_without_local_ckb_runtime(tmp_path):
+    from ra_target_selection.cli import main
+
+    run_dir = tmp_path / "runtime" / "prepare"
+    exit_code = main(["prepare", "--run-dir", str(run_dir)])
+    report = json.loads((run_dir / "prepare_status.json").read_text(encoding="utf-8"))
+    assert exit_code == 3
+    assert report["status"] == "BLOCKED_TECHNICAL"
+    assert report["production_started"] is False
+
+
+def test_cli_refresh_sources_refuses_to_overwrite_an_existing_run(tmp_path):
+    from ra_target_selection.cli import main
+
+    run_dir = tmp_path / "existing-run"
+    run_dir.mkdir()
+    assert main(["discover", "--run-dir", str(run_dir), "--refresh-sources"]) == 2
