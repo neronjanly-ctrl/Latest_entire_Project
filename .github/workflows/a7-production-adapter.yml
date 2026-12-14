@@ -8,11 +8,11 @@ on:
       - Thesis_Project/src/ra_target_selection/production_adapter.py
       - Thesis_Project/src/ra_target_selection/release.py
       - Thesis_Project/src/ra_target_selection/preflight.py
-      - Thesis_Project/pyproject.toml
-      - Thesis_Project/src/ra_target_selection/__main__.py
       - Thesis_Project/src/ra_target_selection/acceptance.py
       - Thesis_Project/src/ra_target_selection/cli.py
-      - Thesis_Project/tests/test_production_adapter_and_release.py tests/test_acceptance_t01_t28.py
+      - Thesis_Project/src/ra_target_selection/__main__.py
+      - Thesis_Project/pyproject.toml
+      - Thesis_Project/tests/test_production_adapter_and_release.py
       - Thesis_Project/tests/test_acceptance_t01_t28.py
       - .github/workflows/a7-production-adapter.yml
   pull_request:
@@ -22,7 +22,12 @@ on:
       - Thesis_Project/src/ra_target_selection/production_adapter.py
       - Thesis_Project/src/ra_target_selection/release.py
       - Thesis_Project/src/ra_target_selection/preflight.py
+      - Thesis_Project/src/ra_target_selection/acceptance.py
+      - Thesis_Project/src/ra_target_selection/cli.py
+      - Thesis_Project/src/ra_target_selection/__main__.py
+      - Thesis_Project/pyproject.toml
       - Thesis_Project/tests/test_production_adapter_and_release.py
+      - Thesis_Project/tests/test_acceptance_t01_t28.py
       - .github/workflows/a7-production-adapter.yml
   workflow_dispatch:
 
@@ -45,6 +50,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r configs/requirements_wave1a.lock
           python -m pip install -e . --no-deps
-      - name: Run A7 adapter contract tests
+      - name: Run A7 and T01-T28 acceptance contract tests
         working-directory: Thesis_Project
-        run: python -m pytest -o addopts='' tests/test_production_adapter_and_release.py
+        run: |
+          python -m pytest -o addopts='' \
+            tests/test_production_adapter_and_release.py \
+            tests/test_acceptance_t01_t28.py
