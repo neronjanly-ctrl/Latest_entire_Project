@@ -27,9 +27,11 @@ Branch: `web/ra-kdp-complete`
 
 ## Web-sandbox evidence
 
-- A7 production/release/preflight/CLI contract suite: 15 tests PASS (latest completed run recorded in GitHub Actions).
-- A6 full contract suite: 41 tests PASS on the previous A6 baseline.
-- Wave 1A + Wave 1B full offline regression: latest run after A7 integration is pending at the time of this status note.
+- A7 production/release/preflight/CLI contract suite: **15 passed** on the current branch HEAD.
+- A6 full contract suite: **41 passed** on the A6 acceptance run; the full regression also reruns A6 tests.
+- Wave 1A + Wave 1B full offline regression: **367 passed, 2 skipped, 4 deselected** (369 selected), with the frozen RDKit/NumPy dependency lock installed.
+- All **14 GitHub Actions workflows** attached to the current branch HEAD completed successfully, including A3–A7, B3–B7 and the full offline regression.
+- Current branch HEAD at this status update: `7bc99b8e319f`.
 - The full regression deliberately deselects four tests that require the owner's external read-only `EXP1_/ExpA_v2/inputs/targets_64.txt`. They remain `BLOCKED_ENV`, not PASS.
 - No real SYBYL-X, Docker/MCCS, .NET WF4/WF5, historical data collection, live source freeze or bulk production was run in the web sandbox.
 
