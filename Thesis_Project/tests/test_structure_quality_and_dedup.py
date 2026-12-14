@@ -116,7 +116,7 @@ def test_coverage_tiers_follow_frozen_v2_thresholds_and_short_domain_not_length_
     assert [item["coverage_tier"] for item in ranked] == ["HIGH", "MEDIUM", "LOW"]
 
 
-def test_top30_expansion_only_when_top10_has_zero_qualified_models():
+def test_t20_top30_expansion_only_when_top10_has_zero_qualified_models():
     assert should_expand_review_scope(qualified_model_count=0, reviewed_count=10, total_count=25)
     assert not should_expand_review_scope(qualified_model_count=1, reviewed_count=10, total_count=25)
     assert not should_expand_review_scope(qualified_model_count=0, reviewed_count=25, total_count=25)
@@ -141,7 +141,7 @@ def test_ligand_altloc_prefers_highest_occupancy_then_stable_altloc_tiebreak():
     assert tied["altloc"] == "A"
 
 
-def test_m4_holo_gate_rejects_empty_ligand_hash_mismatch_and_human_review():
+def test_t13_m4_holo_gate_rejects_empty_ligand_hash_mismatch_and_human_review():
     for patch in (
         {"ligand_nonempty": False},
         {"ligand_sha256_valid": False},
@@ -180,7 +180,7 @@ def test_missing_site_type_is_contract_error_not_implicit_orthosteric():
         assess_structure_quality(row, config={"structure": {}})
 
 
-def test_xray_over_3_angstrom_and_any_cryoem_require_human_review_for_q2():
+def test_t14_xray_over_3_angstrom_and_any_cryoem_require_human_review_for_q2():
     xray = assess_structure_quality(candidate(resolution_A=3.2), config={"structure": {}})
     cryo = assess_structure_quality(candidate(experimental_method="ELECTRON MICROSCOPY",
                                               resolution_A=2.0), config={"structure": {}})
@@ -236,7 +236,7 @@ def test_plan_fragment_rejects_duplicate_pdb_and_requires_hash_site_and_locator(
         build_structure_plan_fragment("UP:P12345", [row], max_models=3)
 
 
-def test_queue_backfills_failed_and_duplicate_candidates_then_marks_tail_policy():
+def test_t19_queue_backfills_failed_and_duplicate_candidates_then_marks_tail_policy():
     rows = [
         candidate(pdb_id="8AAA", m4={"status":"COMPLETED","effective_decision_status":"ACCEPT",
                  "ligand_status":"CONFIRMED","needs_human_review":False,"curation_mode":"deterministic",
