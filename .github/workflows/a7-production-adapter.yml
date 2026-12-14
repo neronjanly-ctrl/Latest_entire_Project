@@ -8,6 +8,9 @@ on:
       - Thesis_Project/src/ra_target_selection/production_adapter.py
       - Thesis_Project/src/ra_target_selection/release.py
       - Thesis_Project/src/ra_target_selection/preflight.py
+      - Thesis_Project/pyproject.toml
+      - Thesis_Project/src/ra_target_selection/__main__.py
+      - Thesis_Project/src/ra_target_selection/cli.py
       - Thesis_Project/tests/test_production_adapter_and_release.py
       - .github/workflows/a7-production-adapter.yml
   pull_request:
