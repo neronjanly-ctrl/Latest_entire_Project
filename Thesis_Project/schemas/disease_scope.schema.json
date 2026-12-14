@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ra-kdp.local/schemas/disease_scope.schema.json",
+  "title": "RA-KDP W1+W3 Rheumatoid Arthritis Disease Scope Schema (RA-TS-1.1 §5.1, §10.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol_version",
+    "primary_disease",
+    "include_all_descendants",
+    "allowed_subtypes",
+    "excluded_phenotypes",
+    "propagation_policy"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.1" },
+    "protocol_version": { "type": "string", "pattern": "^RA-TS-\\d+\\.\\d+$" },
+    "primary_disease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ontology",
+        "canonical_name",
+        "adult_only",
+        "exact_synonyms",
+        "source_mappings"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "ontology": { "type": "string", "minLength": 1 },
+        "canonical_name": { "type": "string", "minLength": 1 },
+        "adult_only": { "type": "boolean" },
+        "exact_synonyms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 3,
+            "not": { "enum": ["RA", "ra", "Ra"] }
+          }
+        },
+        "source_mappings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "open_targets",
+            "gwas_catalog",
+            "europe_pmc",
+            "optional_databases"
+          ],
+          "properties": {
+            "open_targets": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "disease_id",
+                "resolved_label",
+                "include_propagated_as_direct",
+                "require_direct_evidence_for_propagated"
+              ],
+              "properties": {
+                "disease_id": { "type": "string", "minLength": 1 },
+                "resolved_label": { "type": ["string", "null"] },
+                "include_propagated_as_direct": { "const": false },
+                "require_direct_evidence_for_propagated": { "const": true }
+              }
+            },
+            "gwas_catalog": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "efo_trait_ids",
+                "include_child_traits",
+                "candidate_p_max",
+                "resolved_label"
+              ],
+              "properties": {
+                "efo_trait_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "include_child_traits": { "const": false },
+                "candidate_p_max": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "resolved_label": { "type": ["string", "null"] }
+              }
+            },
+            "europe_pmc": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["required_terms", "forbid_bare_abbreviation_ra"],
+              "properties": {
+                "required_terms": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 3 }
+                },
+                "forbid_bare_abbreviation_ra": { "const": true }
+              }
+            },
+            "optional_databases": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "require_explicit_ra_relation",
+                "forbid_all_drug_targets_auto_inclusion"
+              ],
+              "properties": {
+                "require_explicit_ra_relation": { "const": true },
+                "forbid_all_drug_targets_auto_inclusion": { "const": true }
+              }
+            }
+          }
+        }
+      }
+    },
+    "include_all_descendants": { "const": false },
+    "allowed_subtypes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "subtype_id",
+          "label",
+          "ontology",
+          "exact_synonyms",
+          "source_mappings",
+          "approved_by",
+          "approved_at_utc",
+          "notes"
+        ],
+        "properties": {
+          "subtype_id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "ontology": { "type": "string", "minLength": 1 },
+          "exact_synonyms": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 3 }
+          },
+          "source_mappings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          },
+          "approved_by": { "type": "string", "minLength": 1 },
+          "approved_at_utc": { "type": "string", "minLength": 1 },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "excluded_phenotypes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "reason_code",
+          "excluded_ids",
+          "match_keywords",
+          "allow_in_gwas_risk_discovery",
+          "allow_in_clinical_mechanism_channel",
+          "notes"
+        ],
+        "properties": {
+          "category": {
+            "enum": [
+              "RHEUMATOID_FACTOR_MEASUREMENT",
+              "AUTOANTIBODY_TITER",
+              "DRUG_RESPONSE_OR_PHARMACOGENOMICS",
+              "RA_COMPLICATION_OR_COMORBIDITY",
+              "MIXED_OR_COMPOSITE_PHENOTYPE",
+              "NON_ADULT_OR_JUVENILE_ARTHRITIS"
+            ]
+          },
+          "reason_code": { "const": "OUT_OF_RA_SCOPE" },
+          "excluded_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "match_keywords": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 2 }
+          },
+          "allow_in_gwas_risk_discovery": { "const": false },
+          "allow_in_clinical_mechanism_channel": { "type": "boolean" },
+          "notes": { "type": "string" },
+          "allowed_ra_context_disease_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^EFO_[0-9]{7}$" }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "category": { "const": "DRUG_RESPONSE_OR_PHARMACOGENOMICS" }
+              },
+              "required": ["category"]
+            },
+            "then": { "required": ["allowed_ra_context_disease_ids"] }
+          }
+        ]
+      }
+    },
+    "propagation_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "separate_direct_and_propagated",
+        "tag_propagated_field",
+        "require_direct_evidence_trace_before_s2"
+      ],
+      "properties": {
+        "separate_direct_and_propagated": { "const": true },
+        "tag_propagated_field": { "const": "propagated" },
+        "require_direct_evidence_trace_before_s2": { "const": true }
+      }
+    },
+    "human_signoff_required_before_freeze": { "const": true },
+    "human_signoff": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reviewer_id", "signed_at_utc", "notes"],
+          "properties": {
+            "reviewer_id": { "type": "string", "minLength": 1 },
+            "signed_at_utc": { "type": "string", "minLength": 1 },
+            "notes": { "type": "string" }
+          }
+        }
+      ]
+    }
+  }
+}

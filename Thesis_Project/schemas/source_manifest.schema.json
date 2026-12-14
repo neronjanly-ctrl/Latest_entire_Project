@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ra-kdp.local/schemas/source_manifest.schema.json",
+  "title": "RA-KDP W1+W3 Unified Source Manifest Schema (RA-TS-1.1 §3.3, §10.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol_version",
+    "run_id",
+    "created_at_utc",
+    "run_completeness_status",
+    "missing_or_failed_required_sources",
+    "failed_enabled_optional_sources",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.1" },
+    "protocol_version": { "type": "string", "pattern": "^RA-TS-\\d+\\.\\d+$" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "created_at_utc": { "type": "string", "minLength": 1 },
+    "run_completeness_status": {
+      "enum": ["SOURCE_COMPLETE", "SOURCE_INCOMPLETE"]
+    },
+    "missing_or_failed_required_sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "failed_enabled_optional_sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/sourceEntry" }
+    }
+  },
+  "$defs": {
+    "sha256OrNull": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      ]
+    },
+    "sourceEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "required",
+        "enabled",
+        "access_mode",
+        "base_url_or_local_path",
+        "release_id",
+        "retrieved_at_utc",
+        "query_text_or_request_body",
+        "query_hash",
+        "schema_hash",
+        "requested_scope",
+        "page_count",
+        "reported_total",
+        "received_rows",
+        "unique_source_records",
+        "raw_or_normalized_snapshot_hash",
+        "status",
+        "failure_code",
+        "resume_cursor"
+      ],
+      "properties": {
+        "source_id": { "type": "string", "minLength": 1 },
+        "required": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "access_mode": {
+          "enum": [
+            "LOCAL_FILE",
+            "LOCAL_SNAPSHOT",
+            "HTTP_REST",
+            "HTTP_GRAPHQL",
+            "BULK_DOWNLOAD"
+          ]
+        },
+        "base_url_or_local_path": { "type": "string", "minLength": 1 },
+        "release_id": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "enum": ["latest", "LATEST", "Latest", "current", "CURRENT", "Current"]
+              }
+            }
+          ]
+        },
+        "retrieved_at_utc": { "type": ["string", "null"] },
+        "query_text_or_request_body": { "type": ["string", "null"] },
+        "query_hash": { "$ref": "#/$defs/sha256OrNull" },
+        "schema_hash": { "$ref": "#/$defs/sha256OrNull" },
+        "requested_scope": { "type": ["object", "string"] },
+        "page_count": { "type": "integer", "minimum": 0 },
+        "reported_total": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 0 }
+          ]
+        },
+        "received_rows": { "type": "integer", "minimum": 0 },
+        "unique_source_records": { "type": "integer", "minimum": 0 },
+        "raw_or_normalized_snapshot_hash": { "$ref": "#/$defs/sha256OrNull" },
+        "status": {
+          "enum": [
+            "SUCCESS_COMPLETE",
+            "SUCCESS_ZERO_RESULTS",
+            "FAILED",
+            "PARTIAL",
+            "DISABLED"
+          ]
+        },
+        "failure_code": {
+          "enum": [
+            null,
+            "SOURCE_UNAVAILABLE",
+            "PAGINATION_INCOMPLETE",
+            "SCHEMA_CHANGED",
+            "CHECKPOINT_MISMATCH"
+          ]
+        },
+        "resume_cursor": { "type": ["string", "null"] },
+        "completion_proof": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cursor_exhausted",
+                "duplicate_page_detected",
+                "last_page_short",
+                "http_status",
+                "attempts",
+                "retry_after_honored",
+                "error_detail"
+              ],
+              "properties": {
+                "cursor_exhausted": { "type": "boolean" },
+                "duplicate_page_detected": { "type": "boolean" },
+                "last_page_short": { "type": "boolean" },
+                "http_status": { "type": ["integer", "null"] },
+                "attempts": { "type": "integer", "minimum": 0 },
+                "retry_after_honored": { "type": "boolean" },
+                "error_detail": { "type": ["string", "null"] }
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "SUCCESS_COMPLETE" } } },
+          "then": {
+            "properties": {
+              "enabled": { "const": true },
+              "failure_code": { "type": "null" },
+              "received_rows": { "type": "integer", "minimum": 1 },
+              "unique_source_records": { "type": "integer", "minimum": 1 },
+              "raw_or_normalized_snapshot_hash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "SUCCESS_ZERO_RESULTS" } } },
+          "then": {
+            "properties": {
+              "enabled": { "const": true },
+              "failure_code": { "type": "null" },
+              "received_rows": { "const": 0 },
+              "unique_source_records": { "const": 0 },
+              "raw_or_normalized_snapshot_hash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": { "enum": ["FAILED", "PARTIAL"] }
+            }
+          },
+          "then": {
+            "properties": {
+              "failure_code": {
+                "enum": [
+                  "SOURCE_UNAVAILABLE",
+                  "PAGINATION_INCOMPLETE",
+                  "SCHEMA_CHANGED",
+                  "CHECKPOINT_MISMATCH"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "DISABLED" } } },
+          "then": {
+            "properties": {
+              "enabled": { "const": false },
+              "failure_code": { "type": "null" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reported_total": { "type": "null" },
+              "status": { "enum": ["SUCCESS_COMPLETE", "SUCCESS_ZERO_RESULTS"] }
+            }
+          },
+          "then": {
+            "required": ["completion_proof"],
+            "properties": {
+              "completion_proof": { "type": "object" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

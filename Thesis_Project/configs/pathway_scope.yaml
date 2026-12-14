@@ -1,0 +1,168 @@
+# RA-KDP W1+W3 Seven Frozen Pathological Axes Scope Configuration (RA-TS-1.1 §8.1-§8.2, §10.1)
+# Per Spec §8.2: `reactome_release` remains null until `preflight` freezes a real release;
+# specific Reactome stable IDs MUST be retrieved and verified from the frozen release rather than
+# fabricated from memory, and manual literature mappings require human review before formal counting.
+
+schema_version: "1.1"
+protocol_version: RA-TS-1.1
+
+reactome_source_file: UniProt2Reactome_All_Levels
+reactome_release: null
+forbid_current_dir_as_version: true
+allow_broad_ancestor_coverage: false
+allow_ppi_neighbor_expansion: false
+allow_enrichment_only_coverage: false
+allow_unreviewed_manual_mappings: false
+allow_ad_hoc_other_axis: false
+flag_inferred_or_ortholog_evidence: true
+outside_scope_reason_code: OUTSIDE_FROZEN_FUNCTIONAL_SCOPE
+
+allowed_relations:
+  - DIRECT_PARTICIPANT
+  - SUPPORTED_UPSTREAM
+  - SUPPORTED_DOWNSTREAM
+
+broad_ancestor_blacklist:
+  - name: Immune System
+    stable_id: null
+    reason: Top-level broad Reactome ancestor; hitting only Immune System does not prove axis-specific RA coverage.
+  - name: Signal Transduction
+    stable_id: null
+    reason: Top-level broad Reactome ancestor; does not support specific pathological axis assignment.
+  - name: Innate Immune System
+    stable_id: null
+    reason: Broad immune parent pathway; requires specific verified child pathway or curated literature mapping.
+  - name: Adaptive Immune System
+    stable_id: null
+    reason: Broad immune parent pathway; requires specific verified child pathway or curated literature mapping.
+  - name: Cytokine Signaling in Immune system
+    stable_id: null
+    reason: Broad umbrella cytokine pathway spanning unrelated cytokine families; require branch-specific pathways.
+  - name: Metabolism
+    stable_id: null
+    reason: Top-level broad Reactome ancestor; cannot represent specific A05 arachidonic acid / COX metabolism.
+  - name: Disease
+    stable_id: null
+    reason: Top-level broad Reactome ancestor; non-specific disease umbrella.
+  - name: Gene expression (Transcription)
+    stable_id: null
+    reason: Top-level broad Reactome ancestor; does not establish RA axis participation.
+
+axes:
+  - axis_id: A01
+    name: JAK-STAT
+    description: JAK kinase and STAT transcription factor signaling nodes and verified upstream/downstream regulators in RA.
+    mapping_constraints: Verified JAK-STAT nodes or supported upstream/downstream regulators only; do not include arbitrary kinases.
+    sub_branches:
+      - JAK_family
+      - STAT_signaling
+      - cytokine_receptor_jak_coupling
+    candidate_query_terms:
+      - JAK-STAT signaling
+      - Signaling by Interleukins JAK STAT
+      - Interferon alpha/beta signaling
+      - Interferon gamma signaling
+    reactome_pathways: []
+    auxiliary_go_terms: []
+    manual_literature_mappings: []
+
+  - axis_id: A02
+    name: TNF/NF-kB
+    description: TNF ligand/receptor signaling and canonical/non-canonical NF-kB activation and regulation in RA inflammation.
+    mapping_constraints: Record specific TNF signaling, receptor, or NF-kB regulatory relation.
+    sub_branches:
+      - TNF_receptor_signaling
+      - canonical_NFkB
+      - non_canonical_NFkB
+    candidate_query_terms:
+      - TNF signaling
+      - TNFR1-induced NFkappaB signaling pathway
+      - NF-kB is activated and signals survival
+    reactome_pathways: []
+    auxiliary_go_terms: []
+    manual_literature_mappings: []
+
+  - axis_id: A03
+    name: BTK/SYK and related immunoreceptor signaling
+    description: BTK, SYK, and specific BCR/Fc-receptor/ITAM immunoreceptor signaling branches relevant to RA.
+    mapping_constraints: Requires specific BCR/Fc or immunoreceptor branch support; do not generalize to all immune signaling.
+    sub_branches:
+      - BCR_signaling
+      - Fc_receptor_signaling
+      - ITAM_SYK_BTK_cascade
+    candidate_query_terms:
+      - Signaling by the B Cell Receptor (BCR)
+      - FCGR activation
+      - Fc epsilon receptor (FCERI) signaling
+      - Downstream signaling events of B Cell Receptor (BCR)
+    reactome_pathways: []
+    auxiliary_go_terms: []
+    manual_literature_mappings: []
+
+  - axis_id: A04
+    name: IL-6/IL-17 signaling
+    description: IL-6 family and IL-17 signaling axes driving RA synovial inflammation (may overlap with A01 via gp130/JAK-STAT).
+    mapping_constraints: Retain explicit IL-6 and IL-17 branch labels; overlap with A01 is allowed.
+    sub_branches:
+      - IL-6
+      - IL-17
+    candidate_query_terms:
+      - Interleukin-6 family signaling
+      - Interleukin-6 signaling
+      - Interleukin-17 signaling
+    reactome_pathways: []
+    auxiliary_go_terms: []
+    manual_literature_mappings: []
+
+  - axis_id: A05
+    name: Arachidonic acid metabolism and COX
+    description: Direct arachidonic acid release, cyclooxygenase (COX-1/COX-2), prostaglandin, and eicosanoid metabolic/regulatory pathways.
+    mapping_constraints: Direct metabolic or regulatory relationship required; do not substitute generic 'anti-inflammatory' descriptions.
+    sub_branches:
+      - arachidonic_acid_metabolism
+      - prostaglandin_COX_synthesis
+      - leukotriene_eicosanoid_regulation
+    candidate_query_terms:
+      - Arachidonic acid metabolism
+      - Synthesis of Prostaglandins (PG) and Thromboxanes (TX)
+      - Synthesis of Leukotrienes (LT) and Eoxins (EX)
+    reactome_pathways: []
+    auxiliary_go_terms: []
+    manual_literature_mappings: []
+
+  - axis_id: A06
+    name: Citrullination and autoantibody-related processes
+    description: Protein arginine deimination (PADI/citrullination), NETosis-linked antigen generation, MHC-II shared-epitope presentation, and ACPA autoantibody processes.
+    mapping_constraints: Requires primary mechanistic and explicit reaction support; do not admit arbitrary autoimmune genes. Composite axis supports PI-reviewed manual literature mappings.
+    sub_branches:
+      - protein_citrullination
+      - autoantigen_presentation_MHCII
+      - ACPA_autoantibody_generation
+    candidate_query_terms:
+      - Protein citrullination
+      - Neutrophil degranulation citrullination
+      - MHC class II antigen presentation
+    reactome_pathways: []
+    auxiliary_go_terms: []
+    manual_literature_mappings: []
+
+  - axis_id: A07
+    name: Bone remodeling and synovial invasion
+    description: Osteoclast bone resorption, osteoblast bone formation imbalance, extracellular matrix degradation (MMPs), and fibroblast-like synoviocyte invasion.
+    mapping_constraints: Record bone resorption/formation, matrix degradation, and synovial invasion sub-branches separately.
+    sub_branches:
+      - bone_resorption
+      - bone_formation
+      - matrix_degradation
+      - synovial_invasion
+    candidate_query_terms:
+      - Degradation of the extracellular matrix
+      - Activation of Matrix Metalloproteinases
+      - Collagen degradation
+      - RANKL/RANK osteoclast differentiation
+    reactome_pathways: []
+    auxiliary_go_terms: []
+    manual_literature_mappings: []
+
+human_signoff_required_before_freeze: true
+human_signoff: null

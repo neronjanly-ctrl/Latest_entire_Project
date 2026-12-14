@@ -1,0 +1,42 @@
+name: A3 disease evidence tests
+
+on:
+  push:
+    branches:
+      - web/ra-kdp-complete
+    paths:
+      - Thesis_Project/src/ra_target_selection/disease_evidence.py
+      - Thesis_Project/src/ra_target_selection/curation.py
+      - Thesis_Project/tests/test_disease_evidence.py
+      - .github/workflows/a3-disease-evidence.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Thesis_Project/src/ra_target_selection/disease_evidence.py
+      - Thesis_Project/src/ra_target_selection/curation.py
+      - Thesis_Project/tests/test_disease_evidence.py
+      - .github/workflows/a3-disease-evidence.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  a3-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and test dependencies
+        working-directory: Thesis_Project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run A3 disease-evidence contract tests
+        working-directory: Thesis_Project
+        run: python -m pytest -o addopts='' tests/test_disease_evidence.py

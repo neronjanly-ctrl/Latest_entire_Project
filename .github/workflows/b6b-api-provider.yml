@@ -1,0 +1,42 @@
+name: B6b domestic API adapter tests
+
+on:
+  push:
+    branches:
+      - web/ra-kdp-complete
+    paths:
+      - Thesis_Project/src/m4_benchmark/api_decision_provider.py
+      - Thesis_Project/configs/domestic_api_profiles.yaml
+      - Thesis_Project/tests/test_api_decision_provider.py
+      - .github/workflows/b6b-api-provider.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Thesis_Project/src/m4_benchmark/api_decision_provider.py
+      - Thesis_Project/configs/domestic_api_profiles.yaml
+      - Thesis_Project/tests/test_api_decision_provider.py
+      - .github/workflows/b6b-api-provider.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  b6b-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and test dependencies
+        working-directory: Thesis_Project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run B6b API provider contract tests
+        working-directory: Thesis_Project
+        run: python -m pytest -o addopts='' tests/test_api_decision_provider.py

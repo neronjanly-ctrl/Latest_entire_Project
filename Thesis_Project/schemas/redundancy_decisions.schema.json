@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ra-kdp.local/schemas/redundancy_decisions.schema.json",
+  "title": "RA-KDP RA-TS-1.1 Pairwise Redundancy Decisions",
+  "type": "object",
+  "required": [
+    "schema_version", "homology_thresholds", "five_condition_fields",
+    "pair_decisions", "removed_target_ids", "representative_by_removed_target",
+    "transitive_clustering_removal_allowed"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.1" },
+    "homology_thresholds": {
+      "type": "object",
+      "required": [
+        "same_family_triggers_review", "sequence_identity_min",
+        "bidirectional_coverage_min", "ligand_jaccard_min"
+      ],
+      "properties": {
+        "same_family_triggers_review": { "const": true },
+        "sequence_identity_min": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bidirectional_coverage_min": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ligand_jaccard_min": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "five_condition_fields": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "pair_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pair_id", "left_target_id", "right_target_id", "homology_flag",
+          "homology_review_candidate", "status", "review_disposition", "reason_code"
+        ],
+        "properties": {
+          "pair_id": { "type": "string", "minLength": 1 },
+          "left_target_id": { "$ref": "#/$defs/targetId" },
+          "right_target_id": { "$ref": "#/$defs/targetId" },
+          "homology_flag": { "type": "boolean" },
+          "homology_review_candidate": { "type": "boolean" },
+          "status": {
+            "enum": [
+              "SAME_IDENTITY_MERGE", "RETAIN_DISTINCT_SEQUENCE",
+              "HOMOLOGY_REVIEW_CANDIDATE", "REDUNDANT_NO_INCREMENT"
+            ]
+          },
+          "review_disposition": { "type": "string", "minLength": 1 },
+          "reason_code": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": true
+      }
+    },
+    "removed_target_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/targetId" }
+    },
+    "representative_by_removed_target": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/targetId" }
+    },
+    "transitive_clustering_removal_allowed": { "const": false }
+  },
+  "$defs": {
+    "targetId": { "type": "string", "pattern": "^UP:[A-Z0-9]+$" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,91 @@
+name: Wave 1A + Wave 1B full offline regression
+
+on:
+  push:
+    branches:
+      - web/ra-kdp-complete
+    paths:
+      - Thesis_Project/src/**
+      - Thesis_Project/tests/**
+      - Thesis_Project/configs/**
+      - Thesis_Project/schemas/**
+      - Thesis_Project/pyproject.toml
+      - .github/workflows/wave1-full-regression.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Thesis_Project/src/**
+      - Thesis_Project/tests/**
+      - Thesis_Project/configs/**
+      - Thesis_Project/schemas/**
+      - Thesis_Project/pyproject.toml
+      - .github/workflows/wave1-full-regression.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-offline-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out canonical repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Thesis_Project/pyproject.toml
+      - name: Install package and test dependencies
+        working-directory: Thesis_Project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r configs/requirements_wave1a.lock
+          python -m pip install -e . --no-deps
+      - name: Compile all production modules
+        working-directory: Thesis_Project
+        run: python -m compileall -q src
+      - name: Run web-sandbox offline regression suite
+        working-directory: Thesis_Project
+        run: |
+          python -m pytest -o addopts='' tests \
+            --deselect=tests/test_config_and_env.py::test_verify_historical_targets_64_matches_m0_sha256_and_rejects_mismatch \
+            --deselect=tests/test_identity_and_scopes.py::test_load_historical_seeds_parses_real_readonly_targets_64_and_validates_manifest \
+            --deselect=tests/test_identity_and_scopes.py::test_historical_seeds_bridge_and_tsv_snapshot_loader \
+            --deselect=tests/test_identity_and_scopes.py::test_review_missing_required_source_marks_run_source_incomplete \
+            --junitxml="$RUNNER_TEMP/ra-kdp-tests.xml"
+      - name: Build T01-T28 acceptance manifest from actual JUnit results
+        working-directory: Thesis_Project
+        run: |
+          set +e
+          python -m ra_target_selection.acceptance \
+            --test-root tests \
+            --junit-xml "$RUNNER_TEMP/ra-kdp-tests.xml" \
+            --output-dir "$RUNNER_TEMP/ra-kdp-acceptance" \
+            --historical-asset-status BLOCKED_ENV \
+            --run-id "web-${GITHUB_SHA}"
+          result=$?
+          set -e
+          if [ "$result" -ne 4 ]; then
+            exit "$result"
+          fi
+      - name: Upload T01-T28 acceptance manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: ra-kdp-t01-t28-acceptance
+          path: ${{ runner.temp }}/ra-kdp-acceptance/acceptance_manifest.json
+          if-no-files-found: error
+      - name: Record external historical-asset acceptance boundary
+        run: |
+          {
+            echo "## BLOCKED_ENV — historical asset acceptance"
+            echo ""
+            echo "Four tests requiring the owner's external read-only EXP1_/ExpA_v2/inputs/targets_64.txt were explicitly deselected. They are NOT PASS and must be run in the owner's authorized local WSL environment. No historical asset was copied into GitHub Actions."
+            echo ""
+            echo "- test_config_and_env.py::test_verify_historical_targets_64_matches_m0_sha256_and_rejects_mismatch"
+            echo "- test_identity_and_scopes.py::test_load_historical_seeds_parses_real_readonly_targets_64_and_validates_manifest"
+            echo "- test_identity_and_scopes.py::test_historical_seeds_bridge_and_tsv_snapshot_loader"
+            echo "- test_identity_and_scopes.py::test_review_missing_required_source_marks_run_source_incomplete"
+          } >> "$GITHUB_STEP_SUMMARY"
