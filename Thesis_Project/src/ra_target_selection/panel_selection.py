@@ -6,6 +6,7 @@ import json
 import os
 import re
 import tempfile
+from datetime import datetime, timezone
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -239,6 +240,12 @@ def build_selected_structure_plan(
         raise PanelSelectionContractError("run_id must be non-empty")
     if not isinstance(created_at_utc, str) or not created_at_utc.strip():
         raise PanelSelectionContractError("created_at_utc must be non-empty")
+    try:
+        parsed_created_at = datetime.fromisoformat(created_at_utc.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise PanelSelectionContractError("created_at_utc must be an ISO-8601 UTC timestamp") from exc
+    if parsed_created_at.tzinfo is None or parsed_created_at.utcoffset() != timezone.utc.utcoffset(parsed_created_at):
+        raise PanelSelectionContractError("created_at_utc must include a UTC offset")
     if not isinstance(config_sha256, str) or not _SHA256_RE.fullmatch(config_sha256):
         raise PanelSelectionContractError("config_sha256 must be a lowercase SHA-256 digest")
     selected = selection_result.get("selected")
@@ -251,6 +258,8 @@ def build_selected_structure_plan(
         if match is None:
             raise PanelSelectionContractError(f"Invalid target_id in selected panel: {target_id!r}")
         uniprot_id = row.get("uniprot_id") or match.group(1)
+        if uniprot_id != match.group(1):
+            raise PanelSelectionContractError(f"{target_id}.uniprot_id must match target_id")
         gene_symbol = row.get("gene_symbol") or row.get("target_label")
         target_label = row.get("target_label") or gene_symbol
         if not isinstance(gene_symbol, str) or not gene_symbol.strip():
@@ -260,12 +269,17 @@ def build_selected_structure_plan(
         candidates = row.get("ordered_candidates")
         if not isinstance(candidates, list) or not candidates:
             raise PanelSelectionContractError(f"{target_id} requires at least one ordered structure candidate")
+        if any(not isinstance(item, Mapping) for item in candidates):
+            raise PanelSelectionContractError(f"{target_id}.ordered_candidates must contain mappings")
+        candidate_rows = [dict(item) for item in candidates]
+        queue_ranks = [item.get("queue_rank") for item in candidate_rows]
+        if any(isinstance(rank, bool) or not isinstance(rank, int) or rank < 1 for rank in queue_ranks):
+            raise PanelSelectionContractError(f"{target_id}.ordered_candidates queue_rank must be positive integers")
+        if len(queue_ranks) != len(set(queue_ranks)):
+            raise PanelSelectionContractError(f"{target_id}.ordered_candidates queue_rank values must be unique")
         normalized_candidates = []
         seen_pdb_ids: set[str] = set()
-        for index, candidate in enumerate(sorted(candidates, key=lambda item: int(item.get("queue_rank", 0)))):
-            if not isinstance(candidate, Mapping):
-                raise PanelSelectionContractError(f"{target_id}.ordered_candidates[{index}] must be a mapping")
-            item = dict(candidate)
+        for index, item in enumerate(sorted(candidate_rows, key=lambda value: value["queue_rank"])):
             required = (
                 "queue_rank", "pdb_id", "input_hash", "target_chain_ids",
                 "ligand_instance_locator", "site_type", "covalent_status",
