@@ -11,11 +11,13 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+from common.hashing import ContractError, validate_json_schema
 from ra_target_selection.config import ensure_writable_runtime_dir
 from ra_target_selection.curation import CurationSignatureError, validate_curation_decision
 from ra_target_selection.errors import ReadOnlyBoundaryError
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+_DEFAULT_REDUNDANCY_SCHEMA = _REPOSITORY_ROOT / "schemas" / "redundancy_decisions.schema.json"
 _CONDITION_FIELDS = (
     "condition_1_disease_function_covered",
     "condition_2_no_site_state_pocket_increment",
@@ -25,7 +27,7 @@ _CONDITION_FIELDS = (
 )
 
 
-class RedundancyContractError(ValueError):
+class RedundancyContractError(ContractError):
     """Raised when pairwise redundancy evidence or removal decisions violate the frozen contract."""
 
 
@@ -302,7 +304,7 @@ def evaluate_redundancy_pairs(
             removed[remove_target] = representative
 
     decisions.sort(key=lambda row: str(row.get("pair_id")))
-    return {
+    result = {
         "schema_version": "1.1",
         "homology_thresholds": {
             "same_family_triggers_review": True,
@@ -316,6 +318,15 @@ def evaluate_redundancy_pairs(
         "representative_by_removed_target": dict(sorted(removed.items())),
         "transitive_clustering_removal_allowed": False,
     }
+    validate_json_schema(
+        result,
+        _DEFAULT_REDUNDANCY_SCHEMA,
+        error_cls=RedundancyContractError,
+        label="Redundancy decisions schema",
+    )
+    if set(result["removed_target_ids"]) != set(result["representative_by_removed_target"]):
+        raise RedundancyContractError("Every removed target must have exactly one retained representative")
+    return result
 
 
 def write_redundancy_decisions(
