@@ -91,6 +91,14 @@ def build_funnel_metrics(
     stage_outcomes: Mapping[str, Mapping[str, Any]],
 ) -> list[dict[str, Any]]:
     """Validate exact target identity matching and N_in conservation at every stage."""
+    unknown_stages = (set(stage_inputs) | set(stage_outcomes)).difference(_STAGE_ORDER)
+    if unknown_stages:
+        raise FunnelInvariantError("Unknown funnel stages: " + ", ".join(sorted(unknown_stages)))
+    outcome_stages_without_inputs = set(stage_outcomes).difference(stage_inputs)
+    if outcome_stages_without_inputs:
+        raise FunnelInvariantError(
+            "Stage outcomes have no corresponding stage input: " + ", ".join(sorted(outcome_stages_without_inputs))
+        )
     metrics = []
     for stage in _STAGE_ORDER:
         if stage not in stage_inputs:
@@ -134,29 +142,32 @@ def _primary_reason(
     outcomes: Mapping[str, Mapping[str, Any]],
 ) -> str:
     reasons = set(reason_codes)
-    failed_stages = [
-        stage for stage in _STAGE_ORDER
-        if outcomes.get(stage, {}).get("status") == "FAIL"
-    ]
-    if failed_stages:
-        confirmed = {
-            reason
-            for stage in failed_stages
-            for reason in outcomes[stage].get("reason_codes", [])
-        }
-        candidates = reasons.intersection(confirmed)
-        if candidates:
-            return min(candidates, key=lambda item: (_REASON_PRIORITY.get(item, 99), item))
-    if reasons:
-        return min(reasons, key=lambda item: (_REASON_PRIORITY.get(item, 99), item))
-    for status in ("BLOCKED_TECHNICAL", "PENDING_REVIEW", "NOT_EVALUATED"):
-        for stage in _STAGE_ORDER:
-            outcome = outcomes.get(stage, {})
-            if outcome.get("status") == status and outcome.get("reason_codes"):
+    for stage in _STAGE_ORDER:
+        outcome = outcomes.get(stage, {})
+        status = outcome.get("status")
+        stage_reasons = set(outcome.get("reason_codes", []))
+        early_stop = sorted(
+            reason for reason in stage_reasons
+            if reason in {"EARLY_STOP_AFTER_LIGAND_FAIL", "EARLY_STOP_AFTER_STRUCTURE_FAIL"}
+        )
+        if early_stop:
+            return early_stop[0]
+        if status == "FAIL":
+            if stage_reasons:
                 return min(
-                    outcome["reason_codes"],
+                    stage_reasons,
                     key=lambda item: (_REASON_PRIORITY.get(item, 99), item),
                 )
+            return ""
+        if status in {"BLOCKED_TECHNICAL", "PENDING_REVIEW"}:
+            if stage_reasons:
+                return min(
+                    stage_reasons,
+                    key=lambda item: (_REASON_PRIORITY.get(item, 99), item),
+                )
+            return ""
+    if reasons:
+        return min(reasons, key=lambda item: (_REASON_PRIORITY.get(item, 99), item))
     return ""
 
 
@@ -181,11 +192,20 @@ def build_candidate_audit(
         for stage, outcome_map in stage_outcomes.items()
     }
     extras = extra_reason_codes_by_target or {}
+    normalized_extras: dict[str, set[str]] = {}
+    for target_id, values in extras.items():
+        _target_id(target_id)
+        if isinstance(values, (str, bytes)) or not isinstance(values, Iterable):
+            raise AuditContractError(f"extra reasons for {target_id} must be an iterable of reason codes")
+        reasons = list(values)
+        if any(not isinstance(reason, str) or not reason.strip() for reason in reasons):
+            raise AuditContractError(f"extra reasons for {target_id} must be non-empty strings")
+        normalized_extras[target_id] = set(reasons)
     audit_rows = []
     for candidate in sorted(candidate_rows, key=lambda row: str(row["target_id"])):
         target_id = str(candidate["target_id"])
         outcomes_for_target = {}
-        reasons = set(extras.get(target_id, ()))
+        reasons = set(normalized_extras.get(target_id, ()))
         statuses = {}
         for stage in _STAGE_ORDER:
             outcome = normalized.get(stage, {}).get(target_id)
