@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -81,6 +82,25 @@ def build_axis_coverage(
         raise AxisMappingContractError("pathway scope config must be a mapping")
     axes, pathway_to_axis = _axis_index(config)
     release = config.get("reactome_release")
+    signoff_required = config.get("human_signoff_required_before_freeze", True)
+    if not isinstance(signoff_required, bool):
+        raise AxisMappingContractError("human_signoff_required_before_freeze must be boolean")
+    signoff = config.get("human_signoff")
+    signoff_valid = False
+    if isinstance(signoff, Mapping):
+        reviewer_id = signoff.get("reviewer_id")
+        signed_at = signoff.get("signed_at_utc")
+        notes = signoff.get("notes")
+        if all(isinstance(value, str) and value.strip() for value in (reviewer_id, signed_at, notes)):
+            try:
+                parsed_signed_at = datetime.fromisoformat(signed_at.replace("Z", "+00:00"))
+                signoff_valid = (
+                    parsed_signed_at.tzinfo is not None
+                    and parsed_signed_at.utcoffset() == timezone.utc.utcoffset(parsed_signed_at)
+                )
+            except ValueError:
+                signoff_valid = False
+    source_freeze_ready = release is not None and (not signoff_required or signoff_valid)
     allowed_relations = set(config.get("allowed_relations", []))
     if allowed_relations != {
         "DIRECT_PARTICIPANT", "SUPPORTED_UPSTREAM", "SUPPORTED_DOWNSTREAM"
@@ -112,8 +132,8 @@ def build_axis_coverage(
             reason = "ENRICHMENT_ONLY_NOT_COUNTED"
         elif raw.get("relation") not in allowed_relations:
             reason = "RELATION_OUTSIDE_FROZEN_SCOPE"
-        elif release is None:
-            reason = "REACTOME_RELEASE_NOT_FROZEN"
+        elif not source_freeze_ready:
+            reason = "PATHWAY_SCOPE_HUMAN_SIGNOFF_PENDING" if release is not None else "REACTOME_RELEASE_NOT_FROZEN"
             pending_targets.add(target)
         elif raw.get("reactome_release") != release:
             reason = "REACTOME_RELEASE_MISMATCH"
@@ -170,6 +190,17 @@ def build_axis_coverage(
         evidence_hash = raw.get("evidence_hash")
         decision = raw.get("review_decision")
         relation = raw.get("relation")
+        if not source_freeze_ready:
+            rejected_targets.add(target)
+            pending_targets.add(target)
+            pending_manual_targets.add(target)
+            rejected.append({
+                "target_id": target,
+                "evidence_id": evidence_id,
+                "axis_id": axis_id,
+                "reason_code": "PATHWAY_SCOPE_HUMAN_SIGNOFF_PENDING" if release is not None else "REACTOME_RELEASE_NOT_FROZEN",
+            })
+            continue
         if relation not in allowed_relations:
             rejected_targets.add(target)
             rejected.append({
@@ -270,7 +301,9 @@ def build_axis_coverage(
                 str(row.get("target_id")), str(row.get("evidence_id")), str(row.get("reason_code"))
             ),
         ),
-        "coverage_status": "SOURCE_FREEZE_PENDING" if release is None else "MAPPING_COMPLETE",
+        "coverage_status": "MAPPING_COMPLETE" if source_freeze_ready else "SOURCE_FREEZE_PENDING",
+        "source_freeze_ready": source_freeze_ready,
+        "human_signoff_valid": signoff_valid,
     }
 
 
