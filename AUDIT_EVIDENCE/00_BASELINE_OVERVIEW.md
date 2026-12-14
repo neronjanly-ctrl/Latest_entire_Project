@@ -44,7 +44,7 @@ Frozen lock contents and the completed A4/A5/full-regression job install logs sh
 | Gemmi | **Not present in the frozen lock and not present in the captured successful-install package list** |
 | Biopython | **Not present in the frozen lock and not present in the captured successful-install package list** |
 
-Do not infer Gemmi or Biopython versions: the available CI evidence does not establish that either is installed. A3's dedicated workflow uses editable project install without the Wave 1A lock; A4/A5 and the full offline regression install the lock.
+Do not infer Gemmi or Biopython versions: the available CI evidence does not establish that either is installed. A3, A6's three dedicated workflows, and B3–B7's six dedicated workflows use `pip install -e ".[dev]"` and do not install the Wave 1A lock. A4, A5, A7 and the full offline regression install `configs/requirements_wave1a.lock`. Thus the pinned RDKit/NumPy versions are installed only in those four lock-based workflows; Gemmi and Biopython are not specified by the lock or project dependencies.
 
 ### 1.3 Four BLOCKED_ENV tests isolated by the full-regression workflow
 
