@@ -55,6 +55,10 @@ def _walk_nulls(value: Any, path: str = "$") -> list[str]:
     return unresolved
 
 
+def _is_nonnegative_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 def _axis_mapping_ready(resolved_config: Mapping[str, Any]) -> bool:
     pathway = resolved_config.get("pathways")
     axes = pathway.get("axes") if isinstance(pathway, Mapping) else None
@@ -109,6 +113,30 @@ def validate_release(
         errors.append({"reason_code": "DUPLICATE_CORE_TARGET", "message": "core_targets.tsv target_id values must be unique."})
     if len(records) > 200:
         errors.append({"reason_code": "CORE_TARGET_LIMIT_EXCEEDED", "message": "Core target count exceeds 200."})
+    for row in records:
+        missing_columns = [field for field in CORE_TARGET_COLUMNS if field not in row]
+        if missing_columns:
+            errors.append({
+                "reason_code": "CORE_TARGET_SCHEMA_INCOMPLETE",
+                "target_id": row.get("target_id"),
+                "missing_columns": missing_columns,
+            })
+        if row.get("n_active_unique_fp_ready", 0) < 15:
+            errors.append({
+                "reason_code": "LIGAND_COUNT_BELOW_THRESHOLD",
+                "target_id": row.get("target_id"),
+                "message": "core_targets.tsv must report at least 15 queryable FP2-ready unique parents.",
+            })
+        if row.get("best_structure_grade") not in {"Q1", "Q2"}:
+            errors.append({
+                "reason_code": "NO_QUALIFIED_STRUCTURE",
+                "target_id": row.get("target_id"),
+            })
+        if not isinstance(row.get("axis_ids"), (list, tuple)) or not row.get("axis_ids"):
+            blockers.append({
+                "reason_code": "PATHWAY_MAPPING_PENDING",
+                "target_id": row.get("target_id"),
+            })
 
     null_paths = _walk_nulls(resolved_config)
     if null_paths:
@@ -150,10 +178,16 @@ def validate_release(
             (record.get("final_review_id") not in (None, ""), "FINAL_REVIEW_MISSING"),
             (production.get("final_review_status") == "FINAL_APPROVED", "FINAL_REVIEW_NOT_APPROVED"),
             (production.get("status") == "PASS", "PRODUCTION_FAILED"),
-            (1 <= production.get("accepted_model_count", 0) <= 3, "MODEL_COUNT_OUT_OF_RANGE"),
+            (_is_nonnegative_int(production.get("accepted_model_count"))
+             and 1 <= production.get("accepted_model_count") <= 3, "MODEL_COUNT_OUT_OF_RANGE"),
+            (production.get("accepted_model_count") == record.get("accepted_model_count"),
+             "STRUCTURE_MODEL_COUNT_MISMATCH"),
+            (_is_nonnegative_int(record.get("n_active_unique_fp_ready"))
+             and record.get("n_active_unique_fp_ready") >= 15, "LIGAND_COUNT_BELOW_THRESHOLD"),
             (production.get("docking_smoke_status") == "PASS", "DOCKING_SMOKE_FAILED"),
             (production.get("similarity_smoke_status") == "PASS", "SIMILARITY_SMOKE_FAILED"),
-            (production.get("queryable_fp2_parent_count", 0) >= 15, "LIGAND_COUNT_BELOW_THRESHOLD"),
+            (_is_nonnegative_int(production.get("queryable_fp2_parent_count"))
+             and production.get("queryable_fp2_parent_count") >= 15, "LIGAND_COUNT_BELOW_THRESHOLD"),
         )
         for passed, reason in checks:
             if not passed:
@@ -166,6 +200,15 @@ def validate_release(
     try:
         indexes = _index_sets(index_snapshot)
         core = indexes["core_target_ids"]
+        record_ids = {target_id for target_id in target_ids if isinstance(target_id, str)}
+        if core != record_ids:
+            errors.append({
+                "reason_code": "INDEX_MISMATCH",
+                "index": "core_targets.tsv",
+                "missing_target_ids": sorted(record_ids - core),
+                "orphan_target_ids": sorted(core - record_ids),
+                "message": "Core index must match the released core target records.",
+            })
         for key, values in indexes.items():
             if values != core:
                 errors.append({
@@ -241,6 +284,28 @@ def freeze_release(
         raise ReleaseContractError("release_id must be non-empty")
     records = [dict(row) for row in core_target_records]
     structures = [dict(row) for row in structure_records]
+    accepted_by_target = {
+        str(row["target_id"]): int(row["accepted_model_count"])
+        for row in records
+    }
+    structure_counts: dict[str, int] = {}
+    seen_model_ids: set[str] = set()
+    for row in structures:
+        target_id = row.get("target_id")
+        model_id = row.get("model_id")
+        if target_id not in accepted_by_target:
+            raise ReleaseContractError(f"Structure manifest contains orphan target_id {target_id!r}")
+        if not isinstance(model_id, str) or not model_id.strip() or model_id in seen_model_ids:
+            raise ReleaseContractError("Structure manifest model_id values must be unique and non-empty")
+        seen_model_ids.add(model_id)
+        if row.get("site_type") not in {"ORTHOSTERIC", "ALLOSTERIC"}:
+            raise ReleaseContractError(f"{model_id} must carry the actual ORTHOSTERIC/ALLOSTERIC site_type")
+        structure_counts[target_id] = structure_counts.get(target_id, 0) + 1
+    if structure_counts != accepted_by_target:
+        raise ReleaseContractError(
+            f"Structure manifest counts do not match accepted_model_count: "
+            f"expected={accepted_by_target}, actual={structure_counts}"
+        )
     try:
         root = ensure_writable_runtime_dir(output_dir, repo_root=repo_root or _REPOSITORY_ROOT)
     except ReadOnlyBoundaryError as exc:
